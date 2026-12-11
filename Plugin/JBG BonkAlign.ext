@@ -1,0 +1,13 @@
+@description JBG BonkAlign (VST3, Mac Apple Silicon)
+@author JBG
+@version 0.1.0
+@changelog Prima versione su ReaPack
+@about
+  Tiene in fase piu' microfoni sulla stessa sorgente, anche quando si muovono.
+  Viene installato in UserPlugins/FX: dopo l'installazione riavvia REAPER.
+@provides
+  [darwin-arm64] FX/JBG BonkAlign.vst3/Contents/Info.plist
+  [darwin-arm64] FX/JBG BonkAlign.vst3/Contents/MacOS/JBG BonkAlign
+  [darwin-arm64] FX/JBG BonkAlign.vst3/Contents/PkgInfo
+  [darwin-arm64] FX/JBG BonkAlign.vst3/Contents/Resources/moduleinfo.json
+  [darwin-arm64] FX/JBG BonkAlign.vst3/Contents/_CodeSignature/CodeResources

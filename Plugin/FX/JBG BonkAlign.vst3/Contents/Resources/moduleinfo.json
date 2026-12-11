@@ -1,0 +1,64 @@
+{
+  "Name": "JBG BonkAlign",
+  "Version": "0.1.0",
+  "Factory Info": {
+    "Vendor": "JBG",
+    "URL": "",
+    "E-Mail": "",
+    "Flags": {
+      "Unicode": true,
+      "Classes Discardable": false,
+      "Component Non Discardable": false,
+    },
+  },
+  "Classes": [
+    {
+      "CID": "ABCDEF019182FAEB4A626761426E6B61",
+      "Category": "Audio Module Class",
+      "Name": "JBG BonkAlign",
+      "Vendor": "JBG",
+      "Version": "0.1.0",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": [
+        "Fx",
+        "Tools",
+      ],
+      "Class Flags": 0,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+    {
+      "CID": "ABCDEF011234ABCD4A626761426E6B61",
+      "Category": "Component Controller Class",
+      "Name": "JBG BonkAlign",
+      "Vendor": "JBG",
+      "Version": "0.1.0",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": [
+        "Fx",
+        "Tools",
+      ],
+      "Class Flags": 0,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+    {
+      "CID": "ABCDEF01A1B2C3D44A626761426E6B61",
+      "Category": "ARA Main Factory Class",
+      "Name": "JBG BonkAlign",
+      "Vendor": "JBG",
+      "Version": "0.1.0",
+      "SDKVersion": "VST 3.8.0",
+      "Sub Categories": [
+        "Fx",
+        "Tools",
+      ],
+      "Class Flags": 0,
+      "Cardinality": 2147483647,
+      "Snapshots": [
+      ],
+    },
+  ],
+}

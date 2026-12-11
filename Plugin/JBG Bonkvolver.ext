@@ -1,0 +1,13 @@
+@description JBG Bonkvolver (VST3, Mac Apple Silicon)
+@author JBG
+@version 0.1.0
+@changelog Prima versione su ReaPack
+@about
+  Riverbero a convoluzione multicanale (da mono a 7.1).
+  Viene installato in UserPlugins/FX: dopo l'installazione riavvia REAPER.
+@provides
+  [darwin-arm64] FX/JBG Bonkvolver.vst3/Contents/Info.plist
+  [darwin-arm64] FX/JBG Bonkvolver.vst3/Contents/MacOS/JBG Bonkvolver
+  [darwin-arm64] FX/JBG Bonkvolver.vst3/Contents/PkgInfo
+  [darwin-arm64] FX/JBG Bonkvolver.vst3/Contents/Resources/moduleinfo.json
+  [darwin-arm64] FX/JBG Bonkvolver.vst3/Contents/_CodeSignature/CodeResources
