@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<index version="1" name="JBG ReaPack" commit="6062bf6d57f766514f46f36efeeb9226dd38f8e7">
+  <category name="Collab">
+    <reapack name="JBG_Collab.lua" type="script" desc="JBG Collab">
+      <metadata>
+        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \fs24 \sa180 \li0 \fi0 Lavorare in due sullo stesso progetto REAPER sulla stessa rete locale. Serve Python 3 (sul Mac di solito c'e' gia').\par}
+}
+]]></description>
+      </metadata>
+      <version name="2026.11.20.3" author="JBG" time="2026-12-11T16:37:53Z">
+        <changelog><![CDATA[Prima versione su ReaPack]]></changelog>
+        <source main="main">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/JBG_Collab.lua</source>
+        <source main="main" file="JBG_Collab_Checkout.lua">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/JBG_Collab_Checkout.lua</source>
+        <source main="main" file="JBG_Collab_Rilascia.lua">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/JBG_Collab_Rilascia.lua</source>
+        <source file="lib/audiodir.lua">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/lib/audiodir.lua</source>
+        <source file="lib/avvio.lua">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/lib/avvio.lua</source>
+        <source file="lib/chunk.lua">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/lib/chunk.lua</source>
+        <source file="lib/core.lua">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/lib/core.lua</source>
+        <source file="lib/icone.lua">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/lib/icone.lua</source>
+        <source file="lib/installa.lua">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/lib/installa.lua</source>
+        <source file="lib/items.lua">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/lib/items.lua</source>
+        <source file="lib/msgio.lua">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/lib/msgio.lua</source>
+        <source file="lib/temporaneo.lua">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/lib/temporaneo.lua</source>
+        <source file="lib/tracks.lua">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/lib/tracks.lua</source>
+        <source file="sidecar/avvia.py">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/sidecar/avvia.py</source>
+        <source file="sidecar/jbg_collab/__init__.py">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/sidecar/jbg_collab/__init__.py</source>
+        <source file="sidecar/jbg_collab/__main__.py">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/sidecar/jbg_collab/__main__.py</source>
+        <source file="sidecar/jbg_collab/agentfile.py">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/sidecar/jbg_collab/agentfile.py</source>
+        <source file="sidecar/jbg_collab/cli.py">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/sidecar/jbg_collab/cli.py</source>
+        <source file="sidecar/jbg_collab/condivisi.py">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/sidecar/jbg_collab/condivisi.py</source>
+        <source file="sidecar/jbg_collab/discovery.py">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/sidecar/jbg_collab/discovery.py</source>
+        <source file="sidecar/jbg_collab/frames.py">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/sidecar/jbg_collab/frames.py</source>
+        <source file="sidecar/jbg_collab/gluonpath.py">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/sidecar/jbg_collab/gluonpath.py</source>
+        <source file="sidecar/jbg_collab/mediahttp.py">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/sidecar/jbg_collab/mediahttp.py</source>
+        <source file="sidecar/jbg_collab/mediaref.py">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/sidecar/jbg_collab/mediaref.py</source>
+        <source file="sidecar/jbg_collab/presa.py">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/sidecar/jbg_collab/presa.py</source>
+        <source file="sidecar/jbg_collab/progetto.py">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/sidecar/jbg_collab/progetto.py</source>
+        <source file="sidecar/jbg_collab/session.py">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/sidecar/jbg_collab/session.py</source>
+        <source file="sidecar/jbg_collab/state.py">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/sidecar/jbg_collab/state.py</source>
+        <source file="sidecar/jbg_collab/temporaneo.py">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/sidecar/jbg_collab/temporaneo.py</source>
+      </version>
+    </reapack>
+  </category>
+  <category name="Plugin">
+    <reapack name="JBG BonkAlign.ext" type="extension" desc="JBG BonkAlign (VST3, Mac Apple Silicon)">
+      <metadata>
+        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \fs24 \sa180 \li0 \fi0 Tiene in fase piu' microfoni sulla stessa sorgente, anche quando si muovono. Viene installato in UserPlugins/FX: dopo l'installazione riavvia REAPER.\par}
+}
+]]></description>
+      </metadata>
+      <version name="0.1.0" author="JBG" time="2026-12-11T16:37:53Z">
+        <changelog><![CDATA[Prima versione su ReaPack]]></changelog>
+        <source platform="darwin-arm64" file="FX/JBG BonkAlign.vst3/Contents/Info.plist">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Plugin/FX/JBG%20BonkAlign.vst3/Contents/Info.plist</source>
+        <source platform="darwin-arm64" file="FX/JBG BonkAlign.vst3/Contents/MacOS/JBG BonkAlign">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Plugin/FX/JBG%20BonkAlign.vst3/Contents/MacOS/JBG%20BonkAlign</source>
+        <source platform="darwin-arm64" file="FX/JBG BonkAlign.vst3/Contents/PkgInfo">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Plugin/FX/JBG%20BonkAlign.vst3/Contents/PkgInfo</source>
+        <source platform="darwin-arm64" file="FX/JBG BonkAlign.vst3/Contents/Resources/moduleinfo.json">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Plugin/FX/JBG%20BonkAlign.vst3/Contents/Resources/moduleinfo.json</source>
+        <source platform="darwin-arm64" file="FX/JBG BonkAlign.vst3/Contents/_CodeSignature/CodeResources">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Plugin/FX/JBG%20BonkAlign.vst3/Contents/_CodeSignature/CodeResources</source>
+      </version>
+    </reapack>
+    <reapack name="JBG Bonkvolver.ext" type="extension" desc="JBG Bonkvolver (VST3, Mac Apple Silicon)">
+      <metadata>
+        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \fs24 \sa180 \li0 \fi0 Riverbero a convoluzione multicanale (da mono a 7.1). Viene installato in UserPlugins/FX: dopo l'installazione riavvia REAPER.\par}
+}
+]]></description>
+      </metadata>
+      <version name="0.1.0" author="JBG" time="2026-12-11T16:37:53Z">
+        <changelog><![CDATA[Prima versione su ReaPack]]></changelog>
+        <source platform="darwin-arm64" file="FX/JBG Bonkvolver.vst3/Contents/Info.plist">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Plugin/FX/JBG%20Bonkvolver.vst3/Contents/Info.plist</source>
+        <source platform="darwin-arm64" file="FX/JBG Bonkvolver.vst3/Contents/MacOS/JBG Bonkvolver">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Plugin/FX/JBG%20Bonkvolver.vst3/Contents/MacOS/JBG%20Bonkvolver</source>
+        <source platform="darwin-arm64" file="FX/JBG Bonkvolver.vst3/Contents/PkgInfo">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Plugin/FX/JBG%20Bonkvolver.vst3/Contents/PkgInfo</source>
+        <source platform="darwin-arm64" file="FX/JBG Bonkvolver.vst3/Contents/Resources/moduleinfo.json">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Plugin/FX/JBG%20Bonkvolver.vst3/Contents/Resources/moduleinfo.json</source>
+        <source platform="darwin-arm64" file="FX/JBG Bonkvolver.vst3/Contents/_CodeSignature/CodeResources">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Plugin/FX/JBG%20Bonkvolver.vst3/Contents/_CodeSignature/CodeResources</source>
+      </version>
+    </reapack>
+  </category>
+</index>
