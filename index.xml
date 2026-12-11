@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="JBG ReaPack" commit="6062bf6d57f766514f46f36efeeb9226dd38f8e7">
+<index version="1" name="JBG ReaPack" commit="43c1ddc2431278b723d9822122886d723c2d8505">
   <category name="Collab">
     <reapack name="JBG_Collab.lua" type="script" desc="JBG Collab">
       <metadata>
@@ -42,6 +42,28 @@
         <source file="sidecar/jbg_collab/session.py">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/sidecar/jbg_collab/session.py</source>
         <source file="sidecar/jbg_collab/state.py">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/sidecar/jbg_collab/state.py</source>
         <source file="sidecar/jbg_collab/temporaneo.py">https://github.com/JonahBGardose/JBG_ReaPack/raw/6062bf6d57f766514f46f36efeeb9226dd38f8e7/Collab/sidecar/jbg_collab/temporaneo.py</source>
+      </version>
+    </reapack>
+  </category>
+  <category name="Effetti">
+    <reapack name="JBG_Bonkarround.jsfx" type="effect" desc="JBG Bonkarround (delay multicanale a 8 tap)">
+      <metadata>
+        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \fs24 \sa180 \li0 \fi0 Delay multicanale: 8 echi posizionati nello spazio surround (fino a 7.1).\par}
+}
+]]></description>
+      </metadata>
+      <version name="0.1.0" author="JBG" time="2026-12-11T16:40:22Z">
+        <changelog><![CDATA[Prima versione su ReaPack]]></changelog>
+        <source>https://github.com/JonahBGardose/JBG_ReaPack/raw/43c1ddc2431278b723d9822122886d723c2d8505/Effetti/JBG_Bonkarround.jsfx</source>
+        <source file="jbgms_delay.jsfx-inc">https://github.com/JonahBGardose/JBG_ReaPack/raw/43c1ddc2431278b723d9822122886d723c2d8505/Effetti/jbgms_delay.jsfx-inc</source>
+        <source file="jbgms_filters.jsfx-inc">https://github.com/JonahBGardose/JBG_ReaPack/raw/43c1ddc2431278b723d9822122886d723c2d8505/Effetti/jbgms_filters.jsfx-inc</source>
+        <source file="jbgms_gui.jsfx-inc">https://github.com/JonahBGardose/JBG_ReaPack/raw/43c1ddc2431278b723d9822122886d723c2d8505/Effetti/jbgms_gui.jsfx-inc</source>
+        <source file="jbgms_mod.jsfx-inc">https://github.com/JonahBGardose/JBG_ReaPack/raw/43c1ddc2431278b723d9822122886d723c2d8505/Effetti/jbgms_mod.jsfx-inc</source>
+        <source file="jbgms_pan.jsfx-inc">https://github.com/JonahBGardose/JBG_ReaPack/raw/43c1ddc2431278b723d9822122886d723c2d8505/Effetti/jbgms_pan.jsfx-inc</source>
       </version>
     </reapack>
   </category>
