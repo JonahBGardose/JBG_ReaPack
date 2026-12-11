@@ -4,6 +4,7 @@ Repository ReaPack con i pacchetti JBG.
 
 | Pacchetto | Tipo | Dove finisce |
 |---|---|---|
+| JBG Bonkarround | effetto JSFX | Effects/JBG ReaPack/Effetti |
 | JBG Collab | script Lua + sidecar Python | Scripts/JBG ReaPack/Collab |
 | JBG Bonkvolver | plugin VST3 (Mac Apple Silicon) | UserPlugins/FX |
 | JBG BonkAlign | plugin VST3 (Mac Apple Silicon) | UserPlugins/FX |

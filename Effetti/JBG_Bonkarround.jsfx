@@ -1,0 +1,438 @@
+// @description JBG Bonkarround (delay multicanale a 8 tap)
+// @author JBG
+// @version 0.1.0
+// @changelog Prima versione su ReaPack
+// @about
+//   Delay multicanale: 8 echi posizionati nello spazio surround (fino a 7.1).
+// @provides
+//   *.jsfx-inc
+
+desc:JBG Bonkarround (delay multicanale a 8 tap)
+options:maxmem=16777216 no_meter
+// Delay multicanale: 8 echi (tap), ognuna posizionata nello spazio surround (fino a 7.1).
+// Tempi fino a 7000 ms. Feedback del tap = suo slider + feedback globale (94).
+// Crossfeed: l'uscita del tap attivo precedente entra nella linea del tap (eco a cascata).
+// Ducking con release automatico (vedi jbgms_mod.jsfx-inc).
+// Slider 68, 70, 78 non usati (restano per compatibilita' dei progetti salvati).
+// Vedi SPEC.md nella cartella del progetto (AI_Workspace/JBG_MultiSlap).
+// La traccia deve avere abbastanza canali per il layout scelto (2, 4, 6 o 8).
+
+import jbgms_delay.jsfx-inc
+import jbgms_filters.jsfx-inc
+import jbgms_pan.jsfx-inc
+import jbgms_mod.jsfx-inc
+import jbgms_gui.jsfx-inc
+
+// --- tap: Time, Level, Pan X, Pan Y (slider 1..32) ---
+slider1:60<1,7000,0.1>-T1 Time (ms)
+slider2:-6<-60,6,0.1>-T1 Level (dB)
+slider3:-0.8<-1,1,0.001>-T1 Pan X
+slider4:0.8<-1,1,0.001>-T1 Pan Y
+slider5:95<1,7000,0.1>-T2 Time (ms)
+slider6:-6<-60,6,0.1>-T2 Level (dB)
+slider7:0.8<-1,1,0.001>-T2 Pan X
+slider8:0.8<-1,1,0.001>-T2 Pan Y
+slider9:140<1,7000,0.1>-T3 Time (ms)
+slider10:-6<-60,6,0.1>-T3 Level (dB)
+slider11:-0.9<-1,1,0.001>-T3 Pan X
+slider12:-0.3<-1,1,0.001>-T3 Pan Y
+slider13:190<1,7000,0.1>-T4 Time (ms)
+slider14:-6<-60,6,0.1>-T4 Level (dB)
+slider15:0.9<-1,1,0.001>-T4 Pan X
+slider16:-0.3<-1,1,0.001>-T4 Pan Y
+slider17:250<1,7000,0.1>-T5 Time (ms)
+slider18:-6<-60,6,0.1>-T5 Level (dB)
+slider19:-0.5<-1,1,0.001>-T5 Pan X
+slider20:-0.9<-1,1,0.001>-T5 Pan Y
+slider21:330<1,7000,0.1>-T6 Time (ms)
+slider22:-6<-60,6,0.1>-T6 Level (dB)
+slider23:0.5<-1,1,0.001>-T6 Pan X
+slider24:-0.9<-1,1,0.001>-T6 Pan Y
+slider25:430<1,7000,0.1>-T7 Time (ms)
+slider26:-6<-60,6,0.1>-T7 Level (dB)
+slider27:-0.3<-1,1,0.001>-T7 Pan X
+slider28:0.3<-1,1,0.001>-T7 Pan Y
+slider29:560<1,7000,0.1>-T8 Time (ms)
+slider30:-6<-60,6,0.1>-T8 Level (dB)
+slider31:0.3<-1,1,0.001>-T8 Pan X
+slider32:0.3<-1,1,0.001>-T8 Pan Y
+// --- tap: On (33..40) ---
+slider33:1<0,1,1{Off,On}>-T1 On
+slider34:1<0,1,1{Off,On}>-T2 On
+slider35:1<0,1,1{Off,On}>-T3 On
+slider36:1<0,1,1{Off,On}>-T4 On
+slider37:0<0,1,1{Off,On}>-T5 On
+slider38:0<0,1,1{Off,On}>-T6 On
+slider39:0<0,1,1{Off,On}>-T7 On
+slider40:0<0,1,1{Off,On}>-T8 On
+// --- tap: Feedback (41..48) ---
+slider41:0<0,100,0.1>-T1 Feedback (%)
+slider42:0<0,100,0.1>-T2 Feedback (%)
+slider43:0<0,100,0.1>-T3 Feedback (%)
+slider44:0<0,100,0.1>-T4 Feedback (%)
+slider45:0<0,100,0.1>-T5 Feedback (%)
+slider46:0<0,100,0.1>-T6 Feedback (%)
+slider47:0<0,100,0.1>-T7 Feedback (%)
+slider48:0<0,100,0.1>-T8 Feedback (%)
+// --- tap: HP (49..56) ---
+slider49:20<20,2000,1>-T1 HP (Hz)
+slider50:20<20,2000,1>-T2 HP (Hz)
+slider51:20<20,2000,1>-T3 HP (Hz)
+slider52:20<20,2000,1>-T4 HP (Hz)
+slider53:20<20,2000,1>-T5 HP (Hz)
+slider54:20<20,2000,1>-T6 HP (Hz)
+slider55:20<20,2000,1>-T7 HP (Hz)
+slider56:20<20,2000,1>-T8 HP (Hz)
+// --- tap: LP (57..64) ---
+slider57:20000<500,20000,1>-T1 LP (Hz)
+slider58:20000<500,20000,1>-T2 LP (Hz)
+slider59:20000<500,20000,1>-T3 LP (Hz)
+slider60:20000<500,20000,1>-T4 LP (Hz)
+slider61:20000<500,20000,1>-T5 LP (Hz)
+slider62:20000<500,20000,1>-T6 LP (Hz)
+slider63:20000<500,20000,1>-T7 LP (Hz)
+slider64:20000<500,20000,1>-T8 LP (Hz)
+// --- globali (65..83) ---
+slider65:g_layout_old=0<0,4,1{Stereo,Quad,5.0,5.1,7.1}>-Layout (non usato: segue i canali della traccia)
+slider66:g_dry=0<-60,6,0.1>-Dry (dB)
+slider67:g_wet=0<-60,6,0.1>-Wet (dB)
+slider68:g_scale=100<10,400,0.1>-Time scale (non usato)
+slider69:g_sync=0<0,1,1{Off,On}>-Sync al tempo
+slider70:g_fbscale=100<0,150,0.1>-FB scale (non usato)
+slider71:g_cross=0<0,100,0.1>-Crossfeed (%)
+slider72:g_damp=20000<500,20000,1>-Damping (Hz)
+slider73:g_drive=0<0,100,0.1>-Drive (%)
+slider74:g_diff=0<0,100,0.1>-Diffusion (%)
+slider75:g_modrate=0.5<0.01,10,0.01>-Mod rate (Hz)
+slider76:g_moddepth=0<0,20,0.01>-Mod depth (ms)
+slider77:g_duck=0<0,24,0.1>-Ducking (dB)
+slider78:g_duckrel=250<20,2000,1>-Duck release (non usato)
+slider79:g_spread=0<0,100,0.1>-Spread (%)
+slider80:g_lfe=-60<-60,0,0.1>-LFE send (dB)
+slider81:g_trim=0<-24,12,0.1>-Output trim (dB)
+slider82:g_glide=80<5,1000,1>-Glide (ms)
+slider83:g_freeze=0<0,1,1{Off,On}>-Freeze
+// --- filtri globali sul segnale che entra nelle eco (84..85) ---
+slider84:g_hp=20<20,5000,1>-Global HP (Hz)
+slider85:g_lp=20000<200,20000,1>-Global LP (Hz)
+// --- canali esclusi per tap: maschera di bit, bit ch = 1 -> escluso (86..93) ---
+slider86:0<0,255,1>-T1 Canali esclusi
+slider87:0<0,255,1>-T2 Canali esclusi
+slider88:0<0,255,1>-T3 Canali esclusi
+slider89:0<0,255,1>-T4 Canali esclusi
+slider90:0<0,255,1>-T5 Canali esclusi
+slider91:0<0,255,1>-T6 Canali esclusi
+slider92:0<0,255,1>-T7 Canali esclusi
+slider93:0<0,255,1>-T8 Canali esclusi
+// --- feedback globale, si somma a quello di ogni tap (94) ---
+slider94:g_fbglob=0<-100,100,0.1>-Feedback globale (%)
+
+in_pin:In 1 (L)
+in_pin:In 2 (R)
+in_pin:In 3
+in_pin:In 4
+in_pin:In 5
+in_pin:In 6
+in_pin:In 7
+in_pin:In 8
+out_pin:Out 1 (L)
+out_pin:Out 2 (R)
+out_pin:Out 3
+out_pin:Out 4
+out_pin:Out 5
+out_pin:Out 6
+out_pin:Out 7
+out_pin:Out 8
+
+@init
+gfx_ext_retina = 1;
+ext_noinit = 1;   // l'avvio del play non rilancia @init: le linee le svuota @block (vedi play_state)
+g_layout = pan_layout_for_ch(num_ch);
+
+// --- mappa della memoria (vedi SPEC.md) ---
+M_PANG   = 0;      // guadagni pan lisciati  [t*8+ch]
+M_TAPMTR = 64;     // picco dei tap
+M_OUTMTR = 72;     // picco delle uscite
+M_WET    = 80;     // somma wet per canale (per campione)
+M_TAPY   = 88;     // ultima uscita di ogni tap (per il crossfeed)
+M_PANTAB = 850;   // 104 celle (850..953)
+M_MODTAB = 200;
+M_PANT   = 300;    // guadagni pan bersaglio [t*8+ch]
+M_GUITAB = 400;    // 400 celle per la GUI
+M_AP     = 1000;   // 16 buffer allpass da 2048
+M_DL     = 40000;  // 8 linee di ritardo
+
+// a 192 kHz: DLLEN ~1,36M, M_DL + 8 linee ~10,9M celle < maxmem (16M)
+// oltre 192 kHz la memoria non basta: si accorcia il tempo massimo
+MAXMS = 7000;
+DLLEN = ceil(srate * (MAXMS + 60) * 0.001) + 16;
+DLLEN > floor((16777216 - M_DL - 64) / 8) ? (
+  DLLEN = floor((16777216 - M_DL - 64) / 8);
+  MAXMS = floor((DLLEN - 16) / srate * 1000) - 60;
+);
+freembuf(M_DL + DLLEN * 8 + 16);
+
+memset(0, 0, 400);
+pan_init(M_PANTAB);
+sync_init(M_MODTAB);
+gui_init(M_GUITAB);
+
+XF_JUMP  = 0.12 * srate;                   // salto oltre 120 ms = crossfade
+XF_STEP  = 1 / (0.04 * srate);             // crossfade di 40 ms
+pcoef    = 1 - exp(-1 / (0.02 * srate));   // lisciatura 20 ms (pan, livelli)
+mtr_dec  = exp(-1 / (0.3 * srate));        // discesa dei meter
+ap_scale = srate / 48000;
+
+// --- un tap ---
+function tap_setup(t) local(l1 l2)
+(
+  this.t = t;
+  this.dl.dl_init(M_DL + t * DLLEN, DLLEN);
+  l1 = min(2040, floor((113 + t * 18) * ap_scale));
+  l2 = min(2040, floor((337 + t * 29) * ap_scale));
+  this.ap1.ap_init(M_AP + t * 4096, l1);
+  this.ap2.ap_init(M_AP + t * 4096 + 2048, l2);
+  this.lfo.lfo_init(t / 8);
+  this.hp.hp_reset(); this.lp.lp_reset(); this.damp.op_reset();
+  this.fb = 0; this.lvs = 0; this.on = 0; this.ready = 0;
+  this.fbg = 0; this.crg = 0; this.prev = t; this.xf = 0;
+  M_TAPY[t] = 0;
+);
+
+// legge gli slider del tap e prepara coefficienti e bersagli
+function tap_update() local(t ms db won p k mask fbp)
+(
+  t = this.t;
+  won = slider(33 + t) > 0.5;
+  won && !this.on ? (               // riacceso: parte pulito
+    this.dl.dl_clear();
+    this.hp.hp_reset(); this.lp.lp_reset(); this.damp.op_reset();
+    this.fb = 0; this.lvs = 0; this.ready = 0;
+  );
+  !won ? ( M_TAPY[t] = 0; );
+  this.on = won;
+
+  ms = slider(1 + t * 4);
+  g_sync > 0.5 ? ms = sync_ms(ms, tempo);
+  ms = max(1, min(MAXMS, ms));
+  this.dtarget = max(2 + mod_smp, ms * 0.001 * srate);
+
+  db = slider(2 + t * 4);
+  this.lvl = db <= -59.9 ? 0 : 10 ^ (db / 20);
+
+  fbp = max(0, min(100, slider(41 + t) + g_fbglob));
+  this.fbg = min(fbp * 0.01, fb_max);
+  this.hp.hp_set(slider(49 + t));
+  this.lp.lp_set(slider(57 + t));
+  this.damp.op_set(g_damp);
+  this.ap1.ap_set(g_diff * 0.007);
+  this.ap2.ap_set(g_diff * 0.007);
+  this.dsm.gl_set(g_glide);
+  this.lfo.lfo_set(g_modrate * (1 + t * 0.07));   // ogni tap un po' diverso
+
+  // tap attivo precedente (per il crossfeed)
+  p = t; k = 0;
+  loop(7,
+    k == 0 ? (
+      p = p - 1; p < 0 ? p = 7;
+      slider(33 + p) > 0.5 ? k = 1;
+    );
+  );
+  this.prev = k ? p : t;
+  // crossfeed: solo se c'e' un altro tap attivo; stabilita': fbg + crg <= fb_max
+  this.crg = k ? min(crossg, max(0, fb_max - this.fbg)) : 0;
+
+  mask = slider(86 + t) | 0;
+  this.lfeok = floor(mask / 8) % 2 ? 0 : 1;    // bit 3 = LFE
+  pan_calc(g_layout, slider(3 + t * 4), slider(4 + t * 4), g_spread * 0.01, mask, M_PANT + t * 8);
+
+  !this.ready ? (
+    this.dsm.gl_reset(this.dtarget);
+    this.xf = 0;
+    memcpy(M_PANG + t * 8, M_PANT + t * 8, 8);
+    this.ready = 1;
+  );
+);
+
+// un campione del tap; somma l'uscita in M_WET
+function tap_proc() local(d m raw y r o i b t a)
+(
+  t = this.t;
+  // salto grande del tempo: invece di far scorrere la testina (pitch enorme)
+  // si apre una seconda testina sul tempo nuovo e si fa crossfade (40 ms)
+  this.xf <= 0 && abs(this.dtarget - this.dsm.glv) > XF_JUMP ? (
+    this.dold = this.dsm.glv;
+    this.dsm.gl_reset(this.dtarget);
+    this.xf = 1;
+  );
+  d = this.dsm.gl_tick(this.dtarget);
+  m = mod_smp > 0 ? this.lfo.lfo_tick() * mod_smp : 0;
+  raw = this.dl.dl_read(d + m);
+  this.xf > 0 ? (
+    a = this.xf * $pi * 0.5;               // 1 -> 0: dalla testina vecchia alla nuova
+    raw = raw * cos(a) + this.dl.dl_read(this.dold + m) * sin(a);
+    this.xf -= XF_STEP;
+  );
+  this.dl.dl_write(in_mono * gate_s + this.fb);
+
+  y = this.lp.lp_tick(this.hp.hp_tick(raw));
+  y = this.ap2.ap_tick(this.ap1.ap_tick(y));
+
+  frz ? (
+    this.fb = raw;                          // freeze: ricircolo puro
+  ) : (
+    // ricircolo = feedback proprio + uscita del tap precedente (crossfeed)
+    r = this.fbg * y + this.crg * M_TAPY[this.prev];
+    this.fb = flt_sat(this.damp.op_tick(r), drive);
+  );
+  M_TAPY[t] = y;
+
+  this.lvs += (this.lvl - this.lvs) * pcoef;
+  o = y * this.lvs;
+  tapsum += o * this.lfeok;
+  M_TAPMTR[t] = max(M_TAPMTR[t] * mtr_dec, abs(o));
+
+  b = t * 8; i = 0;
+  loop(nch,
+    M_PANG[b + i] += (M_PANT[b + i] - M_PANG[b + i]) * pcoef;
+    M_WET[i] += o * M_PANG[b + i];
+    i += 1;
+  );
+);
+
+function update_all()
+(
+  nch     = pan_num_ch(g_layout);
+  has_c   = g_layout >= 2;
+  has_lfe = g_layout >= 3;
+  dry_g   = g_dry <= -59.9 ? 0 : 10 ^ (g_dry / 20);
+  wet_g   = (g_wet <= -59.9 ? 0 : 10 ^ (g_wet / 20)) * 10 ^ (g_trim / 20);
+  dry_g  *= 10 ^ (g_trim / 20);
+  lfe_g   = (has_lfe && g_lfe > -59.9) ? 10 ^ (g_lfe / 20) : 0;
+  drive   = g_drive * 0.01;
+  // con la saturazione il feedback può superare 1 senza esplodere:
+  // per segnali grandi il guadagno della saturazione è circa (1 - drive)
+  fb_max  = drive >= 0.35 ? 1.5 : 0.98 / (1 - drive);
+  crossg  = g_cross * 0.01 * 0.9;
+  mod_smp = g_moddepth * 0.001 * srate;
+  frz     = g_freeze > 0.5;
+  dk.duck_set(g_duck);
+  ghp.hp_set(g_hp);
+  glp.lp_set(g_lp);
+  last_tempo = tempo;
+
+  tap0.tap_update(); tap1.tap_update(); tap2.tap_update(); tap3.tap_update();
+  tap4.tap_update(); tap5.tap_update(); tap6.tap_update(); tap7.tap_update();
+);
+
+tap0.tap_setup(0); tap1.tap_setup(1); tap2.tap_setup(2); tap3.tap_setup(3);
+tap4.tap_setup(4); tap5.tap_setup(5); tap6.tap_setup(6); tap7.tap_setup(7);
+gate_s = 1;
+gui_dirty = 1;
+ghp.hp_reset(); glp.lp_reset();
+last_ps = play_state;
+last_nch = num_ch;
+
+// --- protezione dal feedback (sempre attiva) ---
+SAFE_TRIP = 31.6;   // +30 dB: somma wet oltre questo (o NaN/inf) = esplosione, scatta subito
+SAFE_CEIL = 2;      // +6 dBFS: tetto duro su ogni uscita
+SAFE_SLOW = 0.25 * srate;  // wet sopra il tetto per ~250 ms di fila = feedback lento, scatta
+safe_g = 1; safe_hold = 0; safe_over = 0; safe_trips = 0;
+
+// svuota tutto: linee, filtri, feedback; il wet torna dopo 0,5 s con dissolvenza
+function safe_panic()
+(
+  tap0.tap_setup(0); tap1.tap_setup(1); tap2.tap_setup(2); tap3.tap_setup(3);
+  tap4.tap_setup(4); tap5.tap_setup(5); tap6.tap_setup(6); tap7.tap_setup(7);
+  memset(M_WET, 0, 8);
+  tapsum = 0;
+  safe_g = 0;
+  safe_hold = floor(0.5 * srate);
+  safe_over = 0;
+  safe_trips += 1;
+  gui_dirty = 1;
+);
+
+@slider
+gui_dirty = 1;
+
+@block
+num_ch != last_nch ? (
+  last_nch = num_ch;
+  g_layout = pan_layout_for_ch(num_ch);
+  gui_dirty = 1;
+);
+(play_state & 1) && !(last_ps & 1) ? (
+  tap0.tap_setup(0); tap1.tap_setup(1); tap2.tap_setup(2); tap3.tap_setup(3);
+  tap4.tap_setup(4); tap5.tap_setup(5); tap6.tap_setup(6); tap7.tap_setup(7);
+  ghp.hp_reset(); glp.lp_reset();
+  gui_dirty = 1;
+);
+last_ps = play_state;
+(gui_dirty || (g_sync > 0.5 && tempo != last_tempo)) ? (
+  gui_dirty = 0;
+  update_all();
+);
+
+@sample
+// canali che la traccia non ha: REAPER non li azzera e tengono il valore del campione
+// prima. Senza questo l'uscita rientrava come ingresso -> feedback (layout > canali traccia).
+num_ch < 8 ? ( ci = max(0, num_ch); while (ci < 8) ( spl(ci) = 0; ci += 1; ); );
+
+// ingresso mono (senza LFE)
+in_mono = (spl0 + spl1) * 0.5;
+g_layout == 1 ? ( in_mono += (spl2 + spl3) * 0.5; ) :
+has_c ? (
+  in_mono += spl2 + (spl4 + spl5) * 0.5;
+  g_layout == 4 ? in_mono += (spl6 + spl7) * 0.5;
+);
+
+in_det  = in_mono;                               // per il ducking: prima dei filtri
+in_mono = glp.lp_tick(ghp.hp_tick(in_mono));   // HP/LP globali
+gate_s += ((frz ? 0 : 1) - gate_s) * pcoef;
+duck = dk.duck_tick(in_det);
+
+M_WET[0] = M_WET[1] = M_WET[2] = M_WET[3] = M_WET[4] = M_WET[5] = M_WET[6] = M_WET[7] = 0;
+tapsum = 0;
+
+tap0.on ? tap0.tap_proc();
+tap1.on ? tap1.tap_proc();
+tap2.on ? tap2.tap_proc();
+tap3.on ? tap3.tap_proc();
+tap4.on ? tap4.tap_proc();
+tap5.on ? tap5.tap_proc();
+tap6.on ? tap6.tap_proc();
+tap7.on ? tap7.tap_proc();
+
+// protezione: esplosione immediata (anche NaN/inf) e feedback lento
+sp = 0; ci = 0;
+loop(nch, sp = max(sp, abs(M_WET[ci])); ci += 1; );
+!(sp < SAFE_TRIP) ? safe_panic();
+safe_hold > 0 ? safe_hold -= 1 : safe_g += (1 - safe_g) * pcoef;
+wg = wet_g * duck * safe_g;
+sp * wg > SAFE_CEIL ? (
+  (safe_over += 1) > SAFE_SLOW ? safe_panic();
+) : safe_over = max(0, safe_over - 0.25);
+spl0 = spl0 * dry_g + M_WET[0] * wg;
+spl1 = spl1 * dry_g + M_WET[1] * wg;
+nch > 2 ? (
+  spl2 = spl2 * dry_g + M_WET[2] * wg;
+  spl3 = spl3 * dry_g + M_WET[3] * wg;
+  nch > 4 ? (
+    spl3 += tapsum * lfe_g * wg;
+    spl4 = spl4 * dry_g + M_WET[4] * wg;
+    spl5 = spl5 * dry_g + M_WET[5] * wg;
+    nch > 6 ? (
+      spl6 = spl6 * dry_g + M_WET[6] * wg;
+      spl7 = spl7 * dry_g + M_WET[7] * wg;
+    );
+  );
+);
+
+// tetto duro di sicurezza (+6 dBFS) su ogni canale usato
+ci = 0;
+loop(min(nch, max(2, num_ch)), spl(ci) = max(-SAFE_CEIL, min(SAFE_CEIL, spl(ci))); ci += 1; );
+
+
+@gfx 900 560
+gui_draw();

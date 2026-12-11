@@ -50,6 +50,30 @@ EOF
 } > "$DST/JBG_Collab.lua"
 echo "Collab $VER copiato"
 
+# ---------------------------------------------------------------- Bonkarround (JSFX)
+SRC="$WS/JBG_Bonkarround/src"
+DST="Effetti"
+BVER="0.1.0"   # alzala qui quando pubblichi una versione nuova di Bonkarround
+
+rm -rf "$DST"
+mkdir -p "$DST"
+cp "$SRC"/*.jsfx-inc "$DST/"
+{
+  cat <<EOF
+// @description JBG Bonkarround (delay multicanale a 8 tap)
+// @author JBG
+// @version $BVER
+// @changelog $NOTE
+// @about
+//   Delay multicanale: 8 echi posizionati nello spazio surround (fino a 7.1).
+// @provides
+//   *.jsfx-inc
+
+EOF
+  cat "$SRC/JBG_MultiSlap.jsfx"
+} > "$DST/JBG_Bonkarround.jsfx"
+echo "Bonkarround $BVER copiato"
+
 # ---------------------------------------------------------------- Plugin VST3 (finiscono in UserPlugins/FX)
 plugin() {   # $1 = nome del plugin (come il .vst3), $2 = descrizione breve
   local NAME="$1" ABOUT="$2"

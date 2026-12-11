@@ -1,0 +1,190 @@
+// jbgms_mod.jsfx-inc — modulo D di JBG_MultiSlap
+// Cosa fa: LFO a seno, ducker (abbassa il wet quando entra segnale), sync al tempo.
+//
+// Funzioni pubbliche:
+//   obj.lfo_init(phase01)                fase iniziale 0..1
+//   obj.lfo_set(rate_hz)                 frequenza in Hz
+//   obj.lfo_tick()                       seno -1..+1, un passo per campione
+//   obj.duck_set(amount_db)              quantita' massima in dB (0 = spento)
+//   obj.duck_tick(x)                     x = campione d'ingresso; guadagno lineare (1 = niente)
+//
+// Ducker: rivelatore di picco (attacco 2 ms) letto in dB, con release "intelligente":
+//   - inviluppo veloce: release 60 ms;
+//   - inviluppo lento (in dB): attacco 200 ms, release 900 ms, sale solo su segnali lunghi;
+//   - si usa il massimo dei due: dopo un colpo breve il wet risale presto,
+//     dopo una frase lunga risale piano.
+// Riduzione = amount_db * clamp((env_db + 50) / 30, 0, 1): parte a -50 dBFS, piena a -20 dBFS.
+// Il guadagno e' lisciato (~5 ms) per evitare zip.
+//   sync_init(tab)                       prepara la tabella delle divisioni
+//   sync_ms(ms, bpm)                     ms della divisione piu' vicina
+//   sync_label(ms, bpm)                  nome della divisione piu' vicina
+//
+// Memoria usata (a partire da tab): tab[0..18] = battiti, tab[32..50] = log dei battiti.
+// Globali del modulo: sync_tab, sync_n.
+
+@init
+
+// ---------------------------------------------------------------- LFO
+// Oscillatore a rotazione (seno/coseno), rinormalizzato ogni 1024 campioni:
+// l'ampiezza resta 1 anche dopo ore.
+
+function lfo_init(phase01)
+  instance(s c cw sw n)
+(
+  s = sin(2 * $pi * phase01);
+  c = cos(2 * $pi * phase01);
+  n = 0;
+  // se lfo_set non e' ancora stata chiamata: rotazione nulla (fermo)
+  (cw == 0 && sw == 0) ? ( cw = 1; );
+  s;
+);
+
+function lfo_set(rate_hz)
+  local(w)
+  instance(cw sw)
+(
+  w = 2 * $pi * rate_hz / srate;
+  cw = cos(w);
+  sw = sin(w);
+);
+
+function lfo_tick()
+  local(out t g)
+  instance(s c cw sw n)
+(
+  out = s;
+  // ruota di un passo
+  t = s * cw + c * sw;
+  c = c * cw - s * sw;
+  s = t;
+  // correzione dell'ampiezza (un passo di Newton, niente sqrt)
+  n += 1;
+  n >= 1024 ? (
+    n = 0;
+    g = 1.5 - 0.5 * (s * s + c * c);
+    s *= g;
+    c *= g;
+  );
+  out;
+);
+
+// ---------------------------------------------------------------- Ducker
+
+function duck_set(amount_db)
+  instance(amt on k_fa k_fr k_sa k_sr k_g ef es g ok)
+(
+  amt = max(0, amount_db);
+  on = amt > 0.0001 ? 1 : 0;
+  k_fa = 1 - exp(-1 / (0.002 * srate));   // attacco 2 ms
+  k_fr = 1 - exp(-1 / (0.06 * srate));    // release veloce 60 ms
+  k_sa = 1 - exp(-1 / (0.2 * srate));     // lento: attacco 200 ms
+  k_sr = 1 - exp(-1 / (0.9 * srate));     // lento: release 900 ms
+  k_g = 1 - exp(-1 / (0.005 * srate));   // lisciatura del guadagno 5 ms
+  !ok ? ( ef = 0; es = -100; g = 1; ok = 1; );   // primo avvio: niente ducking
+  amt;
+);
+
+function duck_tick(x)
+  local(a fdb e red gt)
+  instance(amt on k_fa k_fr k_sa k_sr k_g ef es g)
+(
+  a = abs(x);
+  ef += (a > ef ? k_fa : k_fr) * (a - ef);               // inviluppo veloce (lineare)
+  fdb = 20 * log10(max(ef, 0.00001));                // ... in dB (minimo -100)
+  es += (fdb > es ? k_sa : k_sr) * (fdb - es);           // inviluppo lento (dB)
+  e = max(fdb, es);
+  red = on ? amt * max(0, min(1, (e + 50) / 30)) : 0;
+  gt = red > 0 ? 10 ^ (-red / 20) : 1;
+  g += (gt - g) * k_g;
+  g;
+);
+
+// ---------------------------------------------------------------- Sync
+// Tabella delle divisioni in battiti (quarti), in ordine crescente.
+
+function sync_init(tab)
+  local(i)
+(
+  sync_tab = tab;
+  sync_n = 19;
+  tab[0]  = 0.0625;   // 1/64
+  tab[1]  = 1 / 12;   // 1/32T
+  tab[2]  = 0.125;    // 1/32
+  tab[3]  = 1 / 6;    // 1/16T
+  tab[4]  = 0.1875;   // 1/32.
+  tab[5]  = 0.25;     // 1/16
+  tab[6]  = 1 / 3;    // 1/8T
+  tab[7]  = 0.375;    // 1/16.
+  tab[8]  = 0.5;      // 1/8
+  tab[9]  = 2 / 3;    // 1/4T
+  tab[10] = 0.75;     // 1/8.
+  tab[11] = 1;        // 1/4
+  tab[12] = 4 / 3;    // 1/2T
+  tab[13] = 1.5;      // 1/4.
+  tab[14] = 2;        // 1/2
+  tab[15] = 8 / 3;    // 1/1T
+  tab[16] = 3;        // 1/2.
+  tab[17] = 4;        // 1/1
+  tab[18] = 8;        // 2/1
+  // log dei battiti in tab[32..50] (per la distanza logaritmica)
+  i = 0;
+  loop(sync_n,
+    tab[32 + i] = log(tab[i]);
+    i += 1;
+  );
+  sync_n;
+);
+
+// interna: indice della divisione piu' vicina (distanza in scala log)
+function sync__idx(ms, bpm)
+  local(b lb i best bestd d)
+(
+  b = bpm > 0 ? bpm : 120;
+  lb = log(max(ms * b / 60000, 0.000001));
+  best = 0;
+  bestd = 1000000;
+  i = 0;
+  loop(sync_n,
+    d = abs(sync_tab[32 + i] - lb);
+    d < bestd ? ( bestd = d; best = i; );
+    i += 1;
+  );
+  best;
+);
+
+function sync_ms(ms, bpm)
+  local(b i)
+(
+  b = bpm > 0 ? bpm : 120;
+  sync_n > 0 ? (
+    i = sync__idx(ms, b);
+    sync_tab[i] * 60000 / b;
+  ) : ms;
+);
+
+function sync_label(ms, bpm)
+  local(i s)
+(
+  i = sync_n > 0 ? sync__idx(ms, bpm) : -1;
+  s = "?";
+  i == 0  ? ( s = "1/64"; );
+  i == 1  ? ( s = "1/32T"; );
+  i == 2  ? ( s = "1/32"; );
+  i == 3  ? ( s = "1/16T"; );
+  i == 4  ? ( s = "1/32."; );
+  i == 5  ? ( s = "1/16"; );
+  i == 6  ? ( s = "1/8T"; );
+  i == 7  ? ( s = "1/16."; );
+  i == 8  ? ( s = "1/8"; );
+  i == 9  ? ( s = "1/4T"; );
+  i == 10 ? ( s = "1/8."; );
+  i == 11 ? ( s = "1/4"; );
+  i == 12 ? ( s = "1/2T"; );
+  i == 13 ? ( s = "1/4."; );
+  i == 14 ? ( s = "1/2"; );
+  i == 15 ? ( s = "1/1T"; );
+  i == 16 ? ( s = "1/2."; );
+  i == 17 ? ( s = "1/1"; );
+  i == 18 ? ( s = "2/1"; );
+  s;
+);

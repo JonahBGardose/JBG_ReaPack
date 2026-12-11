@@ -1,0 +1,234 @@
+// jbgms_filters.jsfx-inc — modulo B di JBG_MultiSlap
+// Filtri: passa-alto / passa-basso biquad, passa-basso a un polo (damping),
+// allpass di Schroeder, saturazione morbida, blocco della continua.
+//
+// Funzioni pubbliche:
+//   obj.hp_set(fc)   obj.hp_tick(x)   obj.hp_reset()
+//   obj.lp_set(fc)   obj.lp_tick(x)   obj.lp_reset()
+//   obj.op_set(fc)   obj.op_tick(x)   obj.op_reset()
+//   obj.ap_init(buf, len)   obj.ap_set(g)   obj.ap_tick(x)
+//   flt_sat(x, drive)
+//   obj.dc_tick(x)   obj.dc_reset()
+//
+// Ogni tipo usa variabili di istanza con il proprio prefisso: uno stesso
+// oggetto puo' contenere piu' filtri (tap0.hp.hp_set(..), tap0.lp.lp_set(..)).
+// Un filtro mai impostato con *_set lascia passare il segnale.
+
+@init
+
+// ---------------------------------------------------------------
+// Passa-alto biquad 12 dB/ott (RBJ, Q 0.7071, forma diretta II trasposta)
+// ---------------------------------------------------------------
+
+// Azzera lo stato
+function hp_reset()
+  instance(hp_s1 hp_s2)
+(
+  hp_s1 = 0;
+  hp_s2 = 0;
+);
+
+// Imposta la frequenza di taglio. fc <= 20 -> bypass
+function hp_set(fc)
+  local(w cs al ia0)
+  instance(hp_on hp_b0 hp_b1 hp_b2 hp_a1 hp_a2)
+(
+  fc <= 20 ? (
+    hp_on = 0;
+  ) : (
+    hp_on = 1;
+    w = 2 * $pi * min(fc, 0.45 * srate) / srate;
+    cs = cos(w);
+    al = sin(w) / (2 * 0.70710678);
+    ia0 = 1 / (1 + al);
+    hp_b0 = (1 + cs) * 0.5 * ia0;
+    hp_b1 = -(1 + cs) * ia0;
+    hp_b2 = hp_b0;
+    hp_a1 = -2 * cs * ia0;
+    hp_a2 = (1 - al) * ia0;
+  );
+);
+
+// Un campione
+function hp_tick(x)
+  local(y)
+  instance(hp_on hp_b0 hp_b1 hp_b2 hp_a1 hp_a2 hp_s1 hp_s2)
+(
+  hp_on ? (
+    y = hp_b0 * x + hp_s1;
+    hp_s1 = hp_b1 * x - hp_a1 * y + hp_s2;
+    hp_s2 = hp_b2 * x - hp_a2 * y;
+    y;
+  ) : x;
+);
+
+// ---------------------------------------------------------------
+// Passa-basso biquad 12 dB/ott (RBJ, Q 0.7071, forma diretta II trasposta)
+// ---------------------------------------------------------------
+
+// Azzera lo stato
+function lp_reset()
+  instance(lp_s1 lp_s2)
+(
+  lp_s1 = 0;
+  lp_s2 = 0;
+);
+
+// Imposta la frequenza di taglio. fc >= 20000 o fc >= 0.45*srate -> bypass
+function lp_set(fc)
+  local(w cs al ia0)
+  instance(lp_on lp_b0 lp_b1 lp_b2 lp_a1 lp_a2)
+(
+  (fc >= 20000 || fc >= 0.45 * srate) ? (
+    lp_on = 0;
+  ) : (
+    lp_on = 1;
+    w = 2 * $pi * max(fc, 1) / srate;
+    cs = cos(w);
+    al = sin(w) / (2 * 0.70710678);
+    ia0 = 1 / (1 + al);
+    lp_b0 = (1 - cs) * 0.5 * ia0;
+    lp_b1 = (1 - cs) * ia0;
+    lp_b2 = lp_b0;
+    lp_a1 = -2 * cs * ia0;
+    lp_a2 = (1 - al) * ia0;
+  );
+);
+
+// Un campione
+function lp_tick(x)
+  local(y)
+  instance(lp_on lp_b0 lp_b1 lp_b2 lp_a1 lp_a2 lp_s1 lp_s2)
+(
+  lp_on ? (
+    y = lp_b0 * x + lp_s1;
+    lp_s1 = lp_b1 * x - lp_a1 * y + lp_s2;
+    lp_s2 = lp_b2 * x - lp_a2 * y;
+    y;
+  ) : x;
+);
+
+// ---------------------------------------------------------------
+// Passa-basso a un polo (damping nel feedback)
+// ---------------------------------------------------------------
+
+// Azzera lo stato
+function op_reset()
+  instance(op_z)
+(
+  op_z = 0;
+);
+
+// Imposta la frequenza di taglio. fc >= 20000 -> bypass
+function op_set(fc)
+  instance(op_on op_a)
+(
+  fc >= 20000 ? (
+    op_on = 0;
+  ) : (
+    op_on = 1;
+    op_a = 1 - exp(-2 * $pi * max(min(fc, 0.45 * srate), 1) / srate);
+  );
+);
+
+// Un campione (in bypass lo stato segue l'ingresso: niente salti alla riattivazione)
+function op_tick(x)
+  instance(op_on op_a op_z)
+(
+  op_on ? (
+    op_z += op_a * (x - op_z);
+  ) : (
+    op_z = x;
+  );
+  op_z;
+);
+
+// ---------------------------------------------------------------
+// Allpass di Schroeder (ritardo intero)
+// ---------------------------------------------------------------
+
+// Memorizza buffer e lunghezza, azzera il buffer
+function ap_init(buf, len)
+  instance(ap_buf ap_len ap_pos)
+(
+  ap_buf = buf;
+  ap_len = max(len | 0, 1);
+  ap_pos = 0;
+  memset(ap_buf, 0, ap_len);
+);
+
+// Coefficiente 0..0.75. g <= 0.001 -> bypass
+function ap_set(g)
+  instance(ap_g ap_on)
+(
+  ap_g = max(0, min(g, 0.75));
+  ap_on = ap_g > 0.001 ? 1 : 0;
+);
+
+// Un campione: y = -g*x + d; buf = x + g*y
+function ap_tick(x)
+  local(d y)
+  instance(ap_buf ap_len ap_pos ap_g ap_on)
+(
+  ap_len > 0 ? (
+    ap_on ? (
+      d = ap_buf[ap_pos];
+      y = d - ap_g * x;
+      ap_buf[ap_pos] = x + ap_g * y;
+    ) : (
+      // bypass: il buffer resta aggiornato
+      ap_buf[ap_pos] = x;
+      y = x;
+    );
+    ap_pos += 1;
+    ap_pos >= ap_len ? ap_pos = 0;
+    y;
+  ) : x; // senza ap_init: passa e non tocca la memoria
+);
+
+// ---------------------------------------------------------------
+// Saturazione morbida (senza stato)
+// ---------------------------------------------------------------
+
+// Approssimazione di tanh: razionale, limitata a +-1, pendenza 1 in zero
+function flt__tanh(x)
+  local(c c2)
+(
+  c = max(-3, min(x, 3));
+  c2 = c * c;
+  c * (27 + c2) / (27 + 9 * c2);
+);
+
+// drive 0..1. drive = 0 -> x identico; drive = 1 -> uscita entro +-1
+function flt_sat(x, drive)
+  local(dr)
+(
+  drive <= 0 ? x : (
+    dr = min(drive, 1);
+    x + dr * (flt__tanh(x) - x);
+  );
+);
+
+// ---------------------------------------------------------------
+// Blocco della continua (un polo, circa 10 Hz)
+// ---------------------------------------------------------------
+
+// Azzera lo stato e ricalcola il coefficiente
+function dc_reset()
+  instance(dc_x1 dc_y1 dc_r)
+(
+  dc_x1 = 0;
+  dc_y1 = 0;
+  dc_r = 1 - 2 * $pi * 10 / srate;
+);
+
+// Un campione: y = x - x1 + r*y1
+function dc_tick(x)
+  instance(dc_x1 dc_y1 dc_r)
+(
+  // coefficiente calcolato alla prima chiamata se manca dc_reset
+  dc_r <= 0 ? dc_r = 1 - 2 * $pi * 10 / srate;
+  dc_y1 = x - dc_x1 + dc_r * dc_y1;
+  dc_x1 = x;
+  dc_y1;
+);

@@ -1,0 +1,1295 @@
+// JBG Bonkarround — modulo E: interfaccia grafica (prefisso gui_)
+// Delay multicanale a 8 tap ("bonk"). Stile "01a · Paper Marker": carta grigio-azzurra,
+// inchiostro ardesia, accento magenta, titolo e scritte comiche in Marker Felt.
+//
+// Funzioni pubbliche:
+//   gui_init(tab)                       — in @init; tab = base memoria (usa 446 celle, max 450)
+//   gui_draw()                          — unica istruzione di @gfx 900 560
+//   gui_notify(idx, end_touch)          — avvisa l'host che lo slider idx è cambiato
+//   gui_hslider(idx, x, y, w, lw, label, t) — slider orizzontale sottile (t = bonk per il colore, -1 = magenta)
+//
+// Variabili scritte per l'orchestratore: gui_dirty = 1 dopo ogni modifica.
+// Tutto è disegnato in unità di progetto (900x560) e scalato in modo uniforme (gui_s, gui_ox, gui_oy).
+// Colori: gui__pal() (tema), gui__col() in gui_init (bonk). Font: gui__setf() (Marker Felt, Chalkboard SE, Avenir Next).
+// Riquadri: timeline gui_tg*, panner gui_p*, pannello bonk gui_bx/gui_by, globali gui_gx/gui_gy.
+//
+// Assi della timeline:
+//   tempo:    n = log(1 + ms/20) / log(1 + 7000/20)        (1..7000 ms)
+//   livello:  n = ((dB + 60) / 66)^1.5                      (-60..+6 dB)
+//
+// Scorciatoie (anche nella riga di aiuto in basso):
+//   trascina bonk (panner/timeline) · doppio clic su un bonk = On/Off
+//   Cmd+trascina sulla timeline = sposta tutti i bonk accesi insieme
+//   Shift = movimento fine · Cmd/Ctrl/Alt+clic su slider/valore/maniglia HP-LP = default
+//   rotella su slider/valore = regolazione
+//
+// Tabella in memoria (gui_tab):
+//   [idx] min · [100+idx] max · [200+idx] default · [300+idx] 1 = scala log (idx 1..94)
+//   [400..423] colori dei bonk (8 x RGB)
+//   [430..445] partenza del Cmd+trascina (tempo, dB per bonk)
+
+@init
+
+// ---------- tabella slider e colori ----------
+
+function gui__def(idx, mn, mx, df, lg) (
+  gui_tab[idx] = mn;
+  gui_tab[100 + idx] = mx;
+  gui_tab[200 + idx] = df;
+  gui_tab[300 + idx] = lg;
+);
+
+function gui__col(t, r, g, b) (
+  gui_tab[400 + t*3] = r;
+  gui_tab[401 + t*3] = g;
+  gui_tab[402 + t*3] = b;
+);
+
+function gui_init(tab) local(t) (
+  gui_tab = tab;
+  t = 0;
+  loop(8,
+    gui__def(1 + t*4, 1, 7000, 60, 1);
+    gui__def(2 + t*4, -60, 6, -6, 0);
+    gui__def(3 + t*4, -1, 1, 0, 0);
+    gui__def(4 + t*4, -1, 1, 0, 0);
+    gui__def(33 + t, 0, 1, t < 4 ? 1 : 0, 0);
+    gui__def(41 + t, 0, 100, 0, 0);
+    gui__def(49 + t, 20, 2000, 20, 1);
+    gui__def(57 + t, 500, 20000, 20000, 1);
+    t += 1;
+  );
+  // default dei tempi
+  gui_tab[201] = 60;  gui_tab[205] = 95;  gui_tab[209] = 140; gui_tab[213] = 190;
+  gui_tab[217] = 250; gui_tab[221] = 330; gui_tab[225] = 430; gui_tab[229] = 560;
+  // globali
+  gui__def(65, 0, 4, 0, 0);
+  gui__def(66, -60, 6, 0, 0);
+  gui__def(67, -60, 6, 0, 0);
+  gui__def(68, 10, 400, 100, 0);
+  gui__def(69, 0, 1, 0, 0);
+  gui__def(70, 0, 150, 100, 0);
+  gui__def(71, 0, 100, 0, 0);
+  gui__def(72, 500, 20000, 20000, 1);
+  gui__def(73, 0, 100, 0, 0);
+  gui__def(74, 0, 100, 0, 0);
+  gui__def(75, 0.01, 10, 0.5, 1);
+  gui__def(76, 0, 20, 0, 0);
+  gui__def(77, 0, 24, 0, 0);
+  gui__def(78, 20, 2000, 250, 1);
+  gui__def(79, 0, 100, 0, 0);
+  gui__def(80, -60, 0, -60, 0);
+  gui__def(81, -24, 12, 0, 0);
+  gui__def(82, 5, 1000, 80, 1);
+  gui__def(83, 0, 1, 0, 0);
+  gui__def(84, 20, 5000, 20, 1);
+  gui__def(85, 200, 20000, 20000, 1);
+  t = 0;
+  loop(8, gui__def(86 + t, 0, 255, 0, 0); t += 1; );
+  gui__def(94, -100, 100, 0, 0);
+  // un colore per bonk
+  gui__col(0, 0.91, 0.30, 0.36);   // corallo
+  gui__col(1, 0.96, 0.52, 0.18);   // arancio
+  gui__col(2, 0.86, 0.66, 0.08);   // oro
+  gui__col(3, 0.30, 0.70, 0.34);   // verde
+  gui__col(4, 0.10, 0.66, 0.66);   // turchese
+  gui__col(5, 0.22, 0.48, 0.92);   // blu
+  gui__col(6, 0.52, 0.34, 0.88);   // viola
+  gui__col(7, 0.86, 0.24, 0.66);   // magenta
+  // nomi dei colori del tema (vedi gui__pal)
+  gui_cBG = 0; gui_cINK = 1; gui_cFAINT = 2; gui_cGHOST = 3; gui_cMAG = 4;
+  gui_cWHITE = 5; gui_cWARN = 6; gui_cMAGH = 7;
+  // timeline a tutta larghezza
+  gui_tgx = 62;
+  gui_tgy = 94;
+  gui_tgw = 812;
+  gui_tgh = 112;
+  gui_tgb = gui_tgy + gui_tgh;   // bordo basso (-60 dB)
+  gui_ltn = log(1 + 7000/20);    // normalizzazione dell'asse del tempo
+  // panner rettangolare: bordo esterno (casse) e area dei bonk (rientrata di 26)
+  gui_px0 = 44; gui_py0 = 268; gui_pw = 282; gui_ph = 256;
+  gui_pcx = gui_px0 + gui_pw/2;
+  gui_pcy = gui_py0 + gui_ph/2;
+  gui_phx = (gui_pw - 52)/2;     // semi-larghezza dell'area dei bonk
+  gui_phy = (gui_ph - 52)/2;     // semi-altezza dell'area dei bonk
+  // pannello bonk e globali
+  gui_bx = 362; gui_by = 244;
+  gui_gx = 362; gui_gy = 356;
+  // stato del mouse
+  gui_drag = 0;     // 0 niente, 1 bonk panner, 2 bonk timeline, 3 slider/valore, 4 clic già usato, 5 HP/LP, 6 tutti i bonk
+  gui_pdown = 0;
+  gui_touch = 0;
+  gui_lct = -1;
+  gui_lctime = 0;
+  gui_s = 1;
+  gui_tripseen = 0;
+  gui_triptime = 0;
+  gui_page = 0;     // 0 = MAIN, 1 = EFFECTS
+);
+
+// ---------- tema: tutti i colori qui ----------
+
+function gui__pal(c, a) (
+  c == 0  ? gfx_set(0.898, 0.918, 0.937, a)   // carta grigio-azzurra #e5eaef
+  : c == 1 ? gfx_set(0.235, 0.318, 0.420, a)  // inchiostro ardesia #3c516b
+  : c == 2 ? gfx_set(0.663, 0.722, 0.784, a)  // tenue #a9b8c8 (non interattivo)
+  : c == 3 ? gfx_set(0.812, 0.847, 0.882, a)  // fantasma #cfd8e1 (griglia)
+  : c == 4 ? gfx_set(0.851, 0.180, 0.459, a)  // magenta #d92e75
+  : c == 5 ? gfx_set(1, 1, 1, a)              // bianco
+  : c == 6 ? gfx_set(0.82, 0.45, 0.10, a)     // avviso
+  : gfx_set(0.92, 0.36, 0.60, a);             // magenta chiaro (mouse sopra)
+);
+
+// ---------- supporto: geometria e disegno (unità di progetto) ----------
+
+function gui__clamp(v, lo, hi) ( min(max(v, lo), hi); );
+function gui__px(x) ( gui_ox + x*gui_s; );
+function gui__py(y) ( gui_oy + y*gui_s; );
+
+function gui__rect(x, y, w, h) (
+  gfx_rect(floor(gui__px(x)), floor(gui__py(y)), ceil(w*gui_s), ceil(h*gui_s));
+);
+
+// rettangolo pieno con angoli arrotondati (solo colori opachi: le parti si sovrappongono)
+function gui__rrect(x, y, w, h, r) local(px py pw ph pr) (
+  px = floor(gui__px(x));
+  py = floor(gui__py(y));
+  pw = floor(w*gui_s + 0.5);
+  ph = floor(h*gui_s + 0.5);
+  pr = min(floor(r*gui_s), floor(min(pw, ph)/2));
+  pr < 1 ? gfx_rect(px, py, pw, ph) : (
+    gfx_rect(px + pr, py, pw - 2*pr, ph);
+    gfx_rect(px, py + pr, pr, ph - 2*pr);
+    gfx_rect(px + pw - pr, py + pr, pr, ph - 2*pr);
+    gfx_circle(px + pr, py + pr, pr, 1, 1);
+    gfx_circle(px + pw - pr - 1, py + pr, pr, 1, 1);
+    gfx_circle(px + pr, py + ph - pr - 1, pr, 1, 1);
+    gfx_circle(px + pw - pr - 1, py + ph - pr - 1, pr, 1, 1);
+  );
+);
+
+// capsula piena (raggio = metà del lato corto)
+function gui__pill(x, y, w, h) ( gui__rrect(x, y, w, h, min(w, h)/2); );
+
+function gui__line(x, y, x2, y2) (
+  gfx_line(gui__px(x), gui__py(y), gui__px(x2), gui__py(y2), 1);
+);
+
+// linea spessa w (unità): copie parallele a 0,5 px lungo la normale
+function gui__tline(x, y, x2, y2, w) local(ax ay bx by dx dy len nx ny m j o) (
+  ax = gui__px(x); ay = gui__py(y);
+  bx = gui__px(x2); by = gui__py(y2);
+  dx = bx - ax; dy = by - ay;
+  len = sqrt(dx*dx + dy*dy);
+  len < 0.001 ? gfx_line(ax, ay, bx, by, 1) : (
+    nx = -dy/len; ny = dx/len;
+    m = max(1, floor(w*gui_s*2 + 0.5));
+    j = 0;
+    loop(m,
+      o = (j - (m - 1)/2) * 0.5;
+      gfx_line(ax + nx*o, ay + ny*o, bx + nx*o, by + ny*o, 1);
+      j += 1;
+    );
+  );
+);
+
+// linea orizzontale a puntini (passo 4 unità)
+function gui__dotted(x, y, x2) local(k d) (
+  d = max(1, floor(gui_s + 0.5));
+  k = x;
+  while (k < x2) (
+    gfx_rect(floor(gui__px(k)), floor(gui__py(y)), d, d);
+    k += 4;
+  );
+);
+
+function gui__circ(x, y, r, fill) (
+  gfx_circle(gui__px(x), gui__py(y), r*gui_s, fill, 1);
+);
+
+// cerchio vuoto con spessore sw (unità)
+function gui__ring(x, y, r, sw) local(m j) (
+  m = max(1, floor(sw*gui_s*2 + 0.5));
+  j = 0;
+  loop(m,
+    gfx_circle(gui__px(x), gui__py(y), r*gui_s + (j - (m - 1)/2)*0.5, 0, 1);
+    j += 1;
+  );
+);
+
+// contorno di capsula (tasti dei canali)
+function gui__pillo(x, y, w, h) local(r) (
+  r = h/2;
+  gui__line(x + r, y, x + w - r, y);
+  gui__line(x + r, y + h, x + w - r, y + h);
+  gfx_arc(gui__px(x + r), gui__py(y + r), r*gui_s, $pi, 2*$pi, 1);
+  gfx_arc(gui__px(x + w - r), gui__py(y + r), r*gui_s, 0, $pi, 1);
+);
+
+// contorno di rettangolo
+function gui__box(x, y, w, h) (
+  gui__line(x, y, x + w, y);
+  gui__line(x, y + h, x + w, y + h);
+  gui__line(x, y, x, y + h);
+  gui__line(x + w, y, x + w, y + h);
+);
+
+// linea d'impatto: raggio da r0 a r1, angolo in gradi (0 = alto, orario)
+function gui__bline(cx, cy, r0, r1, deg, sw) local(a) (
+  a = deg*$pi/180;
+  gui__tline(cx + r0*sin(a), cy - r0*cos(a), cx + r1*sin(a), cy - r1*cos(a), sw);
+);
+
+// stella-esplosione da fumetto: vertice j in gui_svx/gui_svy
+function gui__jit(k) (
+  k == 0 ? 0 : k == 1 ? -0.5 : k == 2 ? 0.35 : k == 3 ? -0.2
+  : k == 4 ? 0.5 : k == 5 ? -0.35 : k == 6 ? 0.15 : -0.45;
+);
+function gui__sv(j, cx, cy, ro, ri, n) local(a r) (
+  a = j*$pi/n;
+  r = j % 2 ? ri : ro*(1 + 0.25*gui__jit(floor(j/2) % 8));
+  gui_svx = cx + r*sin(a);
+  gui_svy = cy - r*cos(a);
+);
+// bianca con bordo magenta (gfx_triangle dal centro a ogni lato)
+function gui__star(cx, cy, ro, ri, n, sw) local(i xa ya cxp cyp) (
+  cxp = gui__px(cx); cyp = gui__py(cy);
+  gfx_set(1, 1, 1, 1);
+  gui__sv(0, cx, cy, ro, ri, n); xa = gui_svx; ya = gui_svy;
+  i = 1;
+  loop(2*n,
+    gui__sv(i % (2*n), cx, cy, ro, ri, n);
+    gfx_triangle(cxp, cyp, gui__px(xa), gui__py(ya), gui__px(gui_svx), gui__py(gui_svy));
+    xa = gui_svx; ya = gui_svy;
+    i += 1;
+  );
+  gui__pal(gui_cMAG, 1);
+  gui__sv(0, cx, cy, ro, ri, n); xa = gui_svx; ya = gui_svy;
+  i = 1;
+  loop(2*n,
+    gui__sv(i % (2*n), cx, cy, ro, ri, n);
+    gui__tline(xa, ya, gui_svx, gui_svy, sw);
+    xa = gui_svx; ya = gui_svy;
+    i += 1;
+  );
+);
+
+// font: f = 1 Marker Felt, 2 Chalkboard SE, 3 Avenir Next; b = 1 grassetto
+function gui__setf(f, sz, b) local(p key) (
+  p = max(7, floor(sz*gui_s + 0.5));
+  key = f*100000 + b*1000 + p;
+  key != gui_cfont ? (
+    // Marker Felt grassetto = variante "Wide" (il flag 'b' su Mac dà la Thin)
+    f == 1 && b ? gfx_setfont(f, "MarkerFelt-Wide", p, 0)
+    : gfx_setfont(f, f == 1 ? "Marker Felt" : f == 2 ? "Chalkboard SE" : "Avenir Next", p, b ? 'b' : 0);
+    gui_cfont = key;
+  );
+);
+function gui__fm(sz) ( gui__setf(1, sz, 0); );   // Marker Felt (titolo, scritte comiche, aiuto)
+function gui__fc(sz) ( gui__setf(2, sz, 0); );   // Chalkboard SE (etichette)
+function gui__fv(sz) ( gui__setf(3, sz, 0); );   // Avenir Next (valori)
+function gui__fvb(sz) ( gui__setf(3, sz, 1); );
+
+// larghezza in unità del testo nel font corrente
+function gui__tw(str) ( gfx_measurestr(str, gui_tw, gui_th); gui_tw/gui_s; );
+
+// testo sulla linea di base yb; al: 0 da x, 1 centrato su x, 2 finisce in x
+function gui__tb(str, x, yb, al) (
+  gfx_measurestr(str, gui_tw, gui_th);
+  gfx_x = floor(gui__px(x) - (al == 1 ? gui_tw/2 : al == 2 ? gui_tw : 0));
+  gfx_y = floor(gui__py(yb) - gui_th*0.78);
+  gfx_drawstr(str);
+);
+
+// testo dentro un rettangolo; flags: 1 centro H, 2 destra, 4 centro V
+function gui__text(str, x, y, w, h, flags) (
+  gfx_x = floor(gui__px(x));
+  gfx_y = floor(gui__py(y));
+  gfx_drawstr(str, flags, floor(gui__px(x + w)), floor(gui__py(y + h)));
+);
+
+// scarto verticale delle lettere "che saltano" (0..7)
+function gui__pat(k) (
+  k == 0 ? 0 : k == 1 ? -1 : k == 2 ? 0.4 : k == 3 ? -0.6
+  : k == 4 ? 0.8 : k == 5 ? -0.3 : k == 6 ? 0.2 : -0.9;
+);
+
+// testo lettera per lettera: ls = spaziatura extra, amp = salto delle lettere. Restituisce la x finale.
+function gui__spaced(str, x, yb, ls, amp) local(i n) (
+  n = strlen(str);
+  i = 0;
+  loop(n,
+    strcpy_substr(#gui_c, str, i, 1);
+    gui__tb(#gui_c, x, yb + amp*gui__pat(i % 8), 0);
+    x += gui_tw/gui_s + ls;
+    i += 1;
+  );
+  x;
+);
+
+function gui__in(x, y, w, h) (
+  gui_mx >= x && gui_mx < x + w && gui_my >= y && gui_my < y + h;
+);
+
+// testo di aiuto se il mouse è nel riquadro
+function gui__hint(x, y, w, h, str) (
+  gui__in(x, y, w, h) ? strcpy(#gui_help, str);
+);
+
+function gui__tcol(t, a) (
+  gfx_set(gui_tab[400 + t*3], gui_tab[401 + t*3], gui_tab[402 + t*3], a);
+);
+
+// colore di un controllo: bonk t, oppure magenta se t < 0
+function gui__scol(t, a) ( t < 0 ? gui__pal(gui_cMAG, a) : gui__tcol(t, a); );
+
+// testo leggibile sopra un colore pieno: inchiostro sui colori chiari, bianco sugli altri
+function gui__tontext(t) (
+  0.3*gui_tab[400 + t*3] + 0.59*gui_tab[401 + t*3] + 0.11*gui_tab[402 + t*3] > 0.62 ?
+    gui__pal(gui_cINK, 1) : gui__pal(gui_cWHITE, 1);
+);
+
+// Cmd, Ctrl o Alt premuti: il clic riporta al default
+function gui__defmod() ( (mouse_cap & 4) || (mouse_cap & 16) || (mouse_cap & 32); );
+
+// ---------- supporto: valori degli slider ----------
+
+function gui_notify(idx, e) (
+  idx <= 64 ? slider_automate(2^(idx - 1), e)
+  : idx == 65 ? slider_automate(g_layout_old, e)
+  : idx == 66 ? slider_automate(g_dry, e)
+  : idx == 67 ? slider_automate(g_wet, e)
+  : idx == 68 ? slider_automate(g_scale, e)
+  : idx == 69 ? slider_automate(g_sync, e)
+  : idx == 70 ? slider_automate(g_fbscale, e)
+  : idx == 71 ? slider_automate(g_cross, e)
+  : idx == 72 ? slider_automate(g_damp, e)
+  : idx == 73 ? slider_automate(g_drive, e)
+  : idx == 74 ? slider_automate(g_diff, e)
+  : idx == 75 ? slider_automate(g_modrate, e)
+  : idx == 76 ? slider_automate(g_moddepth, e)
+  : idx == 77 ? slider_automate(g_duck, e)
+  : idx == 78 ? slider_automate(g_duckrel, e)
+  : idx == 79 ? slider_automate(g_spread, e)
+  : idx == 80 ? slider_automate(g_lfe, e)
+  : idx == 81 ? slider_automate(g_trim, e)
+  : idx == 82 ? slider_automate(g_glide, e)
+  : idx == 83 ? slider_automate(g_freeze, e)
+  : idx == 84 ? slider_automate(g_hp, e)
+  : idx == 85 ? slider_automate(g_lp, e)
+  : idx == 86 ? slider_automate(slider86, e)
+  : idx == 87 ? slider_automate(slider87, e)
+  : idx == 88 ? slider_automate(slider88, e)
+  : idx == 89 ? slider_automate(slider89, e)
+  : idx == 90 ? slider_automate(slider90, e)
+  : idx == 91 ? slider_automate(slider91, e)
+  : idx == 92 ? slider_automate(slider92, e)
+  : idx == 93 ? slider_automate(slider93, e)
+  : idx == 94 ? slider_automate(g_fbglob, e);
+);
+
+// posizione 0..1 di un valore v dello slider idx (lineare o log)
+function gui__vnorm(idx, v) local(mn mx) (
+  mn = gui_tab[idx];
+  mx = gui_tab[100 + idx];
+  v = gui__clamp(v, mn, mx);
+  gui_tab[300 + idx] ? log(v/mn)/log(mx/mn) : (v - mn)/(mx - mn);
+);
+
+function gui__norm(idx) ( gui__vnorm(idx, slider(idx)); );
+
+function gui__denorm(idx, n) local(mn mx) (
+  mn = gui_tab[idx];
+  mx = gui_tab[100 + idx];
+  n = gui__clamp(n, 0, 1);
+  gui_tab[300 + idx] ? mn*exp(n*log(mx/mn)) : mn + n*(mx - mn);
+);
+
+// scrive un valore (limitato all'intervallo) e avvisa host + orchestratore
+function gui__set(idx, v) (
+  v = gui__clamp(v, gui_tab[idx], gui_tab[100 + idx]);
+  abs(slider(idx) - v) > 0.0000001 ? (
+    slider(idx) = v;
+    gui_notify(idx, 0);
+    gui_dirty = 1;
+    gui_touch = 1;
+  );
+);
+
+function gui__setn(idx, n) ( gui__set(idx, gui__denorm(idx, n)); );
+
+// interruttore 0/1 con chiusura immediata del touch
+function gui__toggle(idx) (
+  gui__set(idx, slider(idx) > 0.5 ? 0 : 1);
+  gui_notify(idx, 1);
+);
+
+// formatta il valore in #gui_v (tipo: 1 ms, 2 dB, 3 pan, 4 %, 5 Hz, 6 rate, 0 intero)
+function gui__fmt(idx, v) local(k) (
+  k = idx <= 32 ? ( (idx - 1) % 4 == 0 ? 1 : (idx - 1) % 4 == 1 ? 2 : 3 )
+    : idx <= 40 ? 0
+    : idx <= 48 ? 4
+    : idx <= 64 ? 5
+    : (idx == 66 || idx == 67 || idx == 77 || idx == 80 || idx == 81) ? 2
+    : (idx == 72 || idx == 84 || idx == 85) ? 5
+    : idx == 75 ? 6
+    : (idx == 76 || idx == 78 || idx == 82) ? 1
+    : idx == 65 || idx == 69 || idx == 83 ? 0
+    : 4;   // 94 (feedback globale) e gli altri: %
+  k == 1 ? ( v < 100 ? sprintf(#gui_v, "%.1f ms", v) : sprintf(#gui_v, "%.0f ms", v); )
+  : k == 2 ? (
+      idx <= 32 && v <= -59.95 ? sprintf(#gui_v, "mute")
+      : idx == 80 && v <= -59.95 ? sprintf(#gui_v, "off")
+      : sprintf(#gui_v, "%.1f dB", v);
+    )
+  : k == 3 ? sprintf(#gui_v, "%.2f", v)
+  : k == 4 ? sprintf(#gui_v, "%.0f %%", v)
+  : k == 5 ? (
+      (v <= 20.5 || v >= 19999) ? sprintf(#gui_v, "off")
+      : v >= 1000 ? sprintf(#gui_v, "%.2f kHz", v/1000)
+      : sprintf(#gui_v, "%.0f Hz", v);
+    )
+  : k == 6 ? sprintf(#gui_v, "%.2f Hz", v)
+  : sprintf(#gui_v, "%.0f", v);
+);
+
+// descrizione breve per la riga di aiuto
+function gui__desc(idx) (
+  idx <= 32 && (idx - 1) % 4 == 0 ? "tempo di questo bonk."
+  : idx <= 32 && (idx - 1) % 4 == 1 ? "livello di questo bonk."
+  : idx >= 41 && idx <= 48 ? "ripetizioni di questo bonk."
+  : idx >= 49 && idx <= 56 ? "passa-alto di questo bonk."
+  : idx >= 57 && idx <= 64 ? "passa-basso di questo bonk."
+  : idx == 66 ? "livello del segnale diretto."
+  : idx == 67 ? "livello di tutti i bonk."
+  : idx == 94 ? "feedback aggiunto a ogni bonk."
+  : idx == 71 ? "ogni bonk entra nel successivo."
+  : idx == 72 ? "scurisce le ripetizioni."
+  : idx == 77 ? "abbassa i bonk mentre suoni."
+  : idx == 79 ? "apre ogni bonk su piu' casse."
+  : idx == 80 ? "manda i bonk al canale LFE."
+  : idx == 81 ? "guadagno finale in uscita."
+  : idx == 82 ? "scorrimento quando cambiano i tempi."
+  : idx == 73 ? "saturazione morbida dei bonk."
+  : idx == 74 ? "sfuma le ripetizioni."
+  : idx == 75 ? "velocita' della modulazione dei tempi."
+  : idx == 76 ? "profondita' della modulazione."
+  : "";
+);
+
+// vert = 1: si trascina in verticale (valori HP/LP/Fdbk), 0: in orizzontale (slider)
+function gui__khelp(idx, label, vert) (
+  sprintf(#gui_help, "%s: %s %s Shift: fine. Cmd+clic: default. Rotella: regola.",
+    label, gui__desc(idx), vert ? "Trascina su/giu'." : "Trascina.");
+);
+
+function gui__spkname(layout, ch) (
+  ch == 0 ? "L"
+  : ch == 1 ? "R"
+  : layout == 1 ? ( ch == 2 ? "Ls" : "Rs" )
+  : ch == 2 ? "C"
+  : ch == 3 ? "LFE"
+  : layout == 4 ? ( ch == 4 ? "BL" : ch == 5 ? "BR" : ch == 6 ? "SL" : "SR" )
+  : ( ch == 4 ? "Ls" : "Rs" );
+);
+
+// doppio clic sullo stesso bonk = On/Off
+function gui__dbl(t) local(now) (
+  now = time_precise();
+  (t == gui_lct && now - gui_lctime < 0.3) ? (
+    gui__toggle(33 + t);
+    gui_lct = -1;
+  ) : (
+    gui_lct = t;
+    gui_lctime = now;
+  );
+);
+
+// ---------- controlli ----------
+
+// slider orizzontale sottile: etichetta, linea con tacche, pallino, valore a destra.
+// Barra da x+lw a x+w-62. Trascina (relativo), clic sulla barra = salta lì,
+// Shift fine, rotella, Cmd/Ctrl/Alt+clic = default. t = bonk per il colore (-1 = magenta).
+function gui_hslider(idx, x, y, w, lw, label, t) local(a b n p hov act k tx) (
+  a = x + lw;
+  b = x + w - 62;
+  hov = gui__in(x, y - 10, w, 20);
+  p = a + gui__norm(idx)*(b - a);
+  gui_click && hov && gui_drag == 0 ? (
+    gui__defmod() ? (
+      gui__set(idx, gui_tab[200 + idx]);
+      gui_notify(idx, 1);
+      gui_drag = 4;
+    ) : (
+      gui_drag = 3;
+      gui_didx = idx;
+      !(mouse_cap & 8) && gui_mx >= a - 4 && gui_mx <= b + 4 && abs(gui_mx - p) > 7 ?
+        gui__setn(idx, (gui_mx - a)/(b - a));
+    );
+  );
+  act = gui_drag == 3 && gui_didx == idx;
+  act && gui_dx != 0 ? gui__setn(idx, gui__norm(idx) + gui_dx*gui_fine/(b - a));
+  hov && gui_wheel != 0 && gui_drag == 0 ? (
+    gui__setn(idx, gui__norm(idx) + gui_wheel/120*0.02*gui_fine);
+    gui_notify(idx, 1);
+    gui_touch = 0;
+  );
+  (hov || act) ? gui__khelp(idx, label, 0);
+  // disegno
+  n = gui__norm(idx);
+  p = a + n*(b - a);
+  gui__fc(12);
+  gui__pal(gui_cINK, 1);
+  gui__tb(label, x, y + 4.5, 0);
+  gui__pal(gui_cFAINT, 1);
+  gui__tline(a, y, b, y, 0.8);
+  k = 0;
+  loop(11,
+    tx = a + k*(b - a)/10;
+    gui__line(tx, y + 3, tx, y + (k % 5 == 0 ? 7 : 5));
+    k += 1;
+  );
+  gui__scol(t, 1);
+  p > a + 0.5 ? gui__tline(a, y, p, y, 1.4);
+  gui__pal(gui_cBG, 1);
+  gui__circ(p, y, (hov || act) ? 7.7 : 6.7, 1);
+  gui__scol(t, 1);
+  gui__circ(p, y, (hov || act) ? 6.5 : 5.5, 1);
+  gui__fmt(idx, slider(idx));
+  gui__fv(11);
+  gui__pal(act ? gui_cMAG : gui_cINK, 1);
+  gui__tb(#gui_v, x + w, y + 4, 2);
+);
+
+// valore piccolo trascinabile su/giù (HP, LP, Fdbk del bonk): etichetta sopra, valore sotto
+function gui__vdrag(idx, x, y, label) local(hov act off) (
+  hov = gui__in(x - 4, y - 12, 44, 30);
+  gui_click && hov && gui_drag == 0 ? (
+    gui__defmod() ? (
+      gui__set(idx, gui_tab[200 + idx]);
+      gui_notify(idx, 1);
+      gui_drag = 4;
+    ) : (
+      gui_drag = 3;
+      gui_didx = idx;
+    );
+  );
+  act = gui_drag == 3 && gui_didx == idx;
+  act && gui_dy != 0 ? gui__setn(idx, gui__norm(idx) - gui_dy*gui_fine/120);
+  hov && gui_wheel != 0 && gui_drag == 0 ? (
+    gui__setn(idx, gui__norm(idx) + gui_wheel/120*0.02*gui_fine);
+    gui_notify(idx, 1);
+    gui_touch = 0;
+  );
+  (hov || act) ? gui__khelp(idx, label, 1);
+  gui__fc(9);
+  gui__pal(gui_cINK, 1);
+  gui__tb(label, x, y, 0);
+  gui__fmt(idx, slider(idx));
+  off = !strcmp(#gui_v, "off");
+  gui__fv(11);
+  (hov || act) ? gui__pal(gui_cMAG, 1) : gui__pal(off ? gui_cFAINT : gui_cINK, 1);
+  gui__tb(#gui_v, x, y + 14, 0);
+  (hov || act) ? (
+    gui__pal(gui_cMAG, 1);
+    gui__line(x, y + 17, x + gui_tw/gui_s, y + 17);
+    // freccette su/giù: si trascina in verticale
+    gui__line(x - 5, y + 4, x - 5, y + 13);
+    gui__line(x - 7, y + 6, x - 5, y + 4); gui__line(x - 3, y + 6, x - 5, y + 4);
+    gui__line(x - 7, y + 11, x - 5, y + 13); gui__line(x - 3, y + 11, x - 5, y + 13);
+  );
+);
+
+// ---------- bonk: pallino, anelli animati ----------
+
+// cerchi concentrici animati che seguono il volume del bonk
+function gui__rings(x, y, r, t, mtr, rmax) local(lv ph k q rr) (
+  lv = gui__clamp((20*log10(max(mtr, 0.00001)) + 48)/48, 0, 1);
+  lv > 0.01 ? (
+    gui__tcol(t, 0.18*lv);
+    gui__circ(x, y, r + 3 + 6*lv, 1);
+    ph = time_precise()*0.8;
+    k = 0;
+    loop(4,
+      q = ph + k/4; q -= floor(q);
+      rr = r + 2 + q*rmax*(0.35 + 0.65*lv);
+      gui__tcol(t, (1 - q)*lv*0.8);
+      gui__ring(x, y, rr, 0.9);
+      k += 1;
+    );
+  );
+);
+
+// pallino del bonk: pieno se acceso, vuoto (carta + anello) se spento; num = 1 scrive il numero
+function gui__dot(t, x, y, r, num) local(on) (
+  on = slider(33 + t) > 0.5;
+  on ? (
+    gui__tcol(t, 1);
+    gui__circ(x, y, r, 1);
+  ) : (
+    gui__pal(gui_cBG, 1);
+    gui__circ(x, y, r, 1);
+    gui__tcol(t, 1);
+    gui__ring(x, y, r - 0.6, 1.2);
+  );
+  num ? (
+    sprintf(#gui_n, "%d", t + 1);
+    on ? gui__tontext(t) : gui__tcol(t, 1);
+    gui__fvb(10.5);
+    gui__tb(#gui_n, x, y + 3.7, 1);
+  );
+);
+
+// ---------- testata: titolo, sync/BPM, freeze, schede, avviso feedback ----------
+
+function gui__header() local(x hov on w) (
+  // titolo
+  gui__fc(10);
+  gui__pal(gui_cINK, 1);
+  gui__spaced("JBG", 26, 20, 3, 0);
+  gui__pal(gui_cFAINT, 1);
+  gui__bline(20, 36, 6, 13, -60, 1.2);
+  gui__bline(20, 36, 6, 13, -90, 1.2);
+  gui__bline(20, 36, 6, 13, -120, 1.2);
+  gui__setf(1, 34, 1);
+  gui__pal(gui_cINK, 1);
+  x = gui__spaced("bonkarround", 24, 50, 0, 2.6);
+  gui__pal(gui_cMAG, 1);
+  gui__bline(x + 8, 36, 6, 16, 50, 1.4);
+  gui__bline(x + 8, 36, 6, 16, 75, 1.4);
+  gui__bline(x + 8, 36, 6, 16, 100, 1.4);
+  gui__bline(x + 8, 36, 6, 16, 125, 1.4);
+  gui_hdr_end = x + 26;
+  // sync + BPM
+  on = g_sync > 0.5;
+  hov = gui__in(472, 22, 58, 22);
+  gui__hint(472, 22, 58, 22, "Sync: aggancia i tempi dei bonk alle divisioni del tempo del progetto. Clic: on/off.");
+  hov && gui_click && gui_drag == 0 ? ( gui__toggle(69); gui_drag = 4; on = g_sync > 0.5; );
+  on ? ( gui__pal(gui_cMAG, 1); gui__circ(480, 33, 5, 1); )
+     : ( gui__pal(hov ? gui_cMAG : gui_cINK, 1); gui__ring(480, 33, 5, 0.8); );
+  gui__fc(13);
+  gui__pal(hov ? gui_cMAG : gui_cINK, 1);
+  gui__tb("sync", 491, 37, 0);
+  gui__fv(11);
+  gui__pal(on ? gui_cINK : gui_cFAINT, 1);
+  sprintf(#gui_v, "%.1f BPM", tempo);
+  gui__tb(#gui_v, 532, 37, 0);
+  // freeze
+  on = g_freeze > 0.5;
+  hov = gui__in(612, 22, 72, 22);
+  gui__hint(612, 22, 72, 22, "Freeze: tiene in ciclo le ripetizioni attuali. Clic: on/off.");
+  hov && gui_click && gui_drag == 0 ? ( gui__toggle(83); gui_drag = 4; on = g_freeze > 0.5; );
+  on ? ( gui__pal(gui_cMAG, 1); gui__circ(620, 33, 5, 1); )
+     : ( gui__pal(hov ? gui_cMAG : gui_cINK, 1); gui__ring(620, 33, 5, 0.8); );
+  gui__fc(13);
+  gui__pal(hov ? gui_cMAG : gui_cINK, 1);
+  gui__tb("freeze", 631, 37, 0);
+  // schede Main / Effects
+  gui__hint(760, 18, 116, 30, "Mostra i comandi globali principali (Main) o quelli degli effetti (Effects).");
+  gui_click && gui_drag == 0 && gui__in(760, 18, 52, 30) ? ( gui_page = 0; gui_drag = 4; );
+  gui_click && gui_drag == 0 && gui__in(812, 18, 64, 30) ? ( gui_page = 1; gui_drag = 4; );
+  gui__fc(15);
+  gui__pal(gui_page == 0 ? gui_cMAG : gui__in(760, 18, 52, 30) ? gui_cINK : gui_cFAINT, 1);
+  gui__tb("Main", 766, 37, 0);
+  w = gui_tw/gui_s;
+  gui_page == 0 ? gui__tline(766, 43, 766 + w, 43, 1.5);
+  gui__pal(gui_page == 1 ? gui_cMAG : gui__in(812, 18, 64, 30) ? gui_cINK : gui_cFAINT, 1);
+  gui__tb("Effects", 818, 37, 0);
+  w = gui_tw/gui_s;
+  gui_page == 1 ? gui__tline(818, 43, 818 + w, 43, 1.5);
+  gui__pal(gui_cFAINT, 1);
+  gui__line(24, 62, 876, 62);
+  // protezione dal feedback scattata (resta 5 s): tra il titolo e sync
+  safe_trips != gui_tripseen ? ( gui_tripseen = safe_trips; gui_triptime = time_precise(); );
+  safe_trips > 0 && time_precise() - gui_triptime < 5 ? (
+    x = max(284, gui_hdr_end);
+    gui__pal(gui_cMAG, 1);
+    gui__rrect(x, 15, min(176, 468 - x), 34, 9);
+    gui__pal(gui_cWHITE, 1);
+    gui__setf(2, 11, 1);
+    gui__tb("FEEDBACK BLOCCATO", x + min(176, 468 - x)/2, 30, 1);
+    sprintf(#gui_v, "protezione scattata %d volte", safe_trips);
+    gui__fv(9);
+    gui__tb(#gui_v, x + min(176, 468 - x)/2, 43, 1);
+  );
+);
+
+// ---------- timeline (grafico gui_tg*) ----------
+
+// x della frequenza f su asse log 20..20000 Hz (da gx a gx+gw)
+function gui__ffx(f, gx, gw) (
+  gx + gw*log(gui__clamp(f, 20, 20000)/20)/log(1000);
+);
+
+// y del punto i (0..132) della curva HP + LP (Butterworth 12 dB/ott):
+// 0 dB in cima (4% dell'altezza), -36 dB sul fondo: non si confonde con l'asse dei livelli
+function gui__fy(i, gy, gh, hp, lp) local(f m2 a) (
+  f = 20*1000^(i/132);
+  m2 = 1;
+  hp > 20.5 ? ( a = (f/hp)^4; m2 *= a/(1 + a); );
+  lp < 19999 ? ( a = (f/lp)^4; m2 *= 1/(1 + a); );
+  gy + gh*(0.04 + 0.96*min(1, -10*log10(max(m2, 0.0000001))/36));
+);
+
+// curva HP/LP magenta e maniglie (cerchi sulla linea 0 dB del filtro); hot = tratteggio + valori
+function gui__fline(gx, gy, gw, gh, hp, lp, hot) local(i x y px py xm hy k j) (
+  gui__pal(gui_cMAG, 1);
+  i = 0;
+  loop(133,
+    x = gx + gw*i/132;
+    y = gui__fy(i, gy, gh, hp, lp);
+    i > 0 ? gui__tline(px, py, x, y, 1.1);
+    px = x; py = y;
+    i += 1;
+  );
+  hy = gy + gh*0.04;
+  j = 0;
+  loop(2,
+    xm = gui__ffx(j == 0 ? hp : lp, gx, gw);
+    hot ? (
+      gui__pal(gui_cMAG, 0.5);
+      k = hy + 7;
+      loop(ceil((gy + gh - hy - 7)/6), gui__line(xm, k, xm, min(k + 3, gy + gh - 1)); k += 6; );
+    );
+    gui__pal(gui_cBG, 1);
+    gui__circ(xm, hy, 5, 1);
+    gui__pal(gui_cMAG, 1);
+    gui__ring(xm, hy, 5, 1.5);
+    // etichetta: sopra, oppure di lato se la maniglia è sul bordo
+    hot ? ( gui__fmt(84 + j, j == 0 ? hp : lp); sprintf(#gui_n, "%s %s", j == 0 ? "HP" : "LP", #gui_v); )
+        : strcpy(#gui_n, j == 0 ? "HP" : "LP");
+    hot ? gui__fvb(9) : gui__fv(9);
+    xm < gx + 24 ? gui__tb(#gui_n, xm + 9, hy + 3, 0)
+    : xm > gx + gw - 24 ? gui__tb(#gui_n, xm - 9, hy + 3, 2)
+    : gui__tb(#gui_n, xm, gy - 8, 1);
+    j += 1;
+  );
+);
+
+// tempo (ms) -> x, e inversa
+function gui__tlx(ms) (
+  gui_tgx + gui_tgw*log(1 + gui__clamp(ms, 1, 7000)/20)/gui_ltn;
+);
+function gui__tlms(x) (
+  20*(exp(gui__clamp((x - gui_tgx)/gui_tgw, 0, 1)*gui_ltn) - 1);
+);
+// livello (dB) -> y, e inversa
+function gui__tly(db) (
+  gui_tgb - gui_tgh*((gui__clamp(db, -60, 6) + 60)/66)^1.5;
+);
+function gui__tldb(y) (
+  -60 + 66*gui__clamp((gui_tgb - y)/gui_tgh, 0, 1)^(1/1.5);
+);
+
+// riga del livello: 0 dB continua, le altre a puntini; etichetta a sinistra
+function gui__dbtick(db, label) local(y) (
+  y = gui__tly(db);
+  db == 0 ? ( gui__pal(gui_cFAINT, 1); gui__line(gui_tgx, y, gui_tgx + gui_tgw, y); )
+          : db > -60 ? ( gui__pal(gui_cGHOST, 1); gui__dotted(gui_tgx, y, gui_tgx + gui_tgw); );
+  gui__pal(gui_cINK, 1);
+  gui__tb(label, gui_tgx - 6, y + 3.5, 2);
+);
+
+// linea verticale della griglia del tempo
+function gui__tick(ms, major) local(x) (
+  x = gui__tlx(ms);
+  gui__pal(major ? gui_cFAINT : gui_cGHOST, 1);
+  gui__line(x, gui_tgy, x, gui_tgb);
+);
+
+function gui__tltap(t) local(x y on ms ly sel) (
+  ms = slider(1 + t*4);
+  x = gui__tlx(ms);
+  y = gui__tly(slider(2 + t*4));
+  on = slider(33 + t) > 0.5;
+  sel = t == gui_sel;
+  gui__tcol(t, on ? 1 : 0.4);
+  gui__tline(x, gui_tgb, x, y, 1.3);
+  on ? gui__rings(x, y, 5, t, gui_tapmtr_base[t], 26);
+  sel ? (
+    gui__star(x, y, 15, 8, 9, 1.1);
+    gui__pal(gui_cMAG, 1);
+    gui__fm(11);
+    x - 15 < gui_tgx + 34 ? gui__tb("bonk!", x + 15, y - 13, 0) : gui__tb("bonk!", x - 15, y - 13, 2);
+    gui__pal(gui_cINK, 1);
+    gui__circ(x, y, 6.8, 1);
+    gui__dot(t, x, y, 6, 0);
+  ) : gui__dot(t, x, y, 4.5, 0);
+  g_sync > 0.5 ? (
+    ly = y > gui_tgb - 24 ? y - 12 : y + 20;
+    gui__fvb(9);
+    gui__tcol(t, on ? 1 : 0.6);
+    gui__tb(sync_label(ms, tempo), x, ly, 1);
+  );
+);
+
+function gui__timeline() local(t d k x y bd best dist row hot hy) (
+  gui__fc(10);
+  gui__pal(gui_cINK, 1);
+  gui__spaced("TIMELINE", 24, 80, 2, 0);
+  gui__fm(10);
+  gui__pal(gui_cFAINT, 1);
+  gui__tb("level over time", gui_tgx + gui_tgw, 80, 2);
+  // griglia del tempo: secondarie 2..9, 20..90, 200..900, 2000..7000 ms; principali 10, 100, 1000
+  d = 1;
+  loop(4,
+    k = 2;
+    loop(8,
+      d*k <= 7000 ? gui__tick(d*k, 0);
+      k += 1;
+    );
+    d *= 10;
+  );
+  gui__tick(10, 1);
+  gui__tick(100, 1);
+  gui__tick(1000, 1);
+  gui__fv(10);
+  gui__pal(gui_cINK, 1);
+  gui__tb("10 ms", gui__tlx(10), gui_tgb + 15, 1);
+  gui__tb("100 ms", gui__tlx(100), gui_tgb + 15, 1);
+  gui__tb("1 s", gui__tlx(1000), gui_tgb + 15, 1);
+  gui__tb("5 s", gui__tlx(5000), gui_tgb + 15, 1);
+  gui__fv(9);
+  gui__dbtick(0, "0 dB");
+  gui__dbtick(-12, "-12");
+  gui__dbtick(-24, "-24");
+  gui__dbtick(-40, "-40");
+  gui__dbtick(-60, "-60");
+  gui__pal(gui_cINK, 1);
+  gui__tline(gui_tgx, gui_tgb, gui_tgx + gui_tgw, gui_tgb, 0.8);
+  // aiuto: riga delle maniglie HP/LP oppure grafico
+  hy = gui_tgy + gui_tgh*0.04;
+  row = gui_my < hy + 9 && gui_my > gui_tgy - 16 && gui_mx > gui_tgx - 12 && gui_mx < gui_tgx + gui_tgw + 12;
+  gui__hint(gui_tgx - 12, gui_tgy - 12, gui_tgw + 24, gui_tgh + 18,
+    "Timeline: trascina un bonk per tempo e livello. Cmd+trascina: sposta tutti. Shift: fine. Doppio clic: on/off.");
+  row ? strcpy(#gui_help,
+    "Filtri HP/LP globali sui bonk: trascina i cerchi in orizzontale. Shift: fine. Cmd+clic: default.");
+  // maniglie HP/LP globali (hanno la precedenza)
+  gui_click && gui_drag == 0 && abs(gui_my - hy) <= 9 ? (
+    x = gui__ffx(g_hp, gui_tgx, gui_tgw);
+    y = gui__ffx(g_lp, gui_tgx, gui_tgw);
+    abs(gui_mx - x) <= 8 || abs(gui_mx - y) <= 8 ? (
+      gui_fsel = abs(gui_mx - x) <= abs(gui_mx - y) ? 84 : 85;
+      gui__defmod() ? (
+        gui__set(gui_fsel, gui_tab[200 + gui_fsel]);
+        gui_notify(gui_fsel, 1);
+        gui_drag = 4;
+      ) : gui_drag = 5;
+    );
+  );
+  gui_drag == 5 && gui_dx != 0 ? (
+    x = gui__ffx(slider(gui_fsel), gui_tgx, gui_tgw) + gui_dx*gui_fine;
+    gui__set(gui_fsel, 20*exp((x - gui_tgx)/gui_tgw*log(1000)));
+  );
+  // Cmd+clic: sposta tutti i bonk accesi
+  gui_click && gui_drag == 0 && (mouse_cap & 4) &&
+    gui__in(gui_tgx - 12, gui_tgy - 12, gui_tgw + 24, gui_tgh + 18) ? (
+    t = 0;
+    loop(8,
+      gui_tab[430 + t*2] = slider(1 + t*4);
+      gui_tab[431 + t*2] = slider(2 + t*4);
+      t += 1;
+    );
+    gui_adx = 0;
+    gui_ady = 0;
+    gui_drag = 6;
+  );
+  // clic: prende il bonk più vicino
+  gui_click && gui_drag == 0 && gui__in(gui_tgx - 12, gui_tgy - 12, gui_tgw + 24, gui_tgh + 18) ? (
+    best = -1;
+    bd = 12;
+    t = 0;
+    loop(8,
+      x = gui__tlx(slider(1 + t*4)) - gui_mx;
+      y = gui__tly(slider(2 + t*4)) - gui_my;
+      dist = sqrt(x*x + y*y) - (t == gui_sel ? 3 : 0);
+      dist < bd ? ( bd = dist; best = t; );
+      t += 1;
+    );
+    best >= 0 ? (
+      gui_sel = best;
+      gui_dtap = best;
+      gui_drag = 2;
+      gui__dbl(best);
+    );
+  );
+  // trascinamento: orizzontale = Time, verticale = Level (in pixel, con le mappe)
+  gui_drag == 2 ? (
+    t = gui_dtap;
+    gui_dx != 0 ? gui__set(1 + t*4, gui__tlms(gui__tlx(slider(1 + t*4)) + gui_dx*gui_fine));
+    gui_dy != 0 ? gui__set(2 + t*4, gui__tldb(gui__tly(slider(2 + t*4)) + gui_dy*gui_fine));
+  );
+  // trascinamento di gruppo: stesso spostamento in pixel, sempre dalle posizioni di partenza
+  gui_drag == 6 && (gui_dx != 0 || gui_dy != 0) ? (
+    gui_adx += gui_dx*gui_fine;
+    gui_ady += gui_dy*gui_fine;
+    t = 0;
+    loop(8,
+      slider(33 + t) > 0.5 ? (
+        gui__set(1 + t*4, gui__tlms(gui__tlx(gui_tab[430 + t*2]) + gui_adx));
+        gui__set(2 + t*4, gui__tldb(gui__tly(gui_tab[431 + t*2]) + gui_ady));
+      );
+      t += 1;
+    );
+  );
+  hot = gui_drag == 5 || (row && gui_drag == 0);
+  gui__fline(gui_tgx, gui_tgy, gui_tgw, gui_tgh, g_hp, g_lp, hot);
+  t = 0;
+  loop(8,
+    t != gui_sel ? gui__tltap(t);
+    t += 1;
+  );
+  gui__tltap(gui_sel);
+  gui__pal(gui_cFAINT, 1);
+  gui__line(24, 236, 876, 236);
+);
+
+// ---------- panner rettangolare "THE ROOM" ----------
+
+function gui__tapx(t) ( gui_pcx + gui__clamp(slider(3 + t*4), -1, 1)*gui_phx; );
+function gui__tapy(t) (
+  g_layout < 0.5 ? gui_pcy : gui_pcy - gui__clamp(slider(4 + t*4), -1, 1)*gui_phy;
+);
+
+function gui__roomtap(t) local(x y) (
+  x = gui__tapx(t);
+  y = gui__tapy(t);
+  slider(33 + t) > 0.5 ? gui__rings(x, y, 9.5, t, gui_tapmtr_base[t], 46);
+  t == gui_sel ? (
+    gui__star(x, y, 20, 12, 11, 1.1);
+    gui__pal(gui_cMAG, 1);
+    gui__fm(13);
+    x > gui_pcx + 30 ? gui__tb("this one →", x - 24, y + 16, 2) : gui__tb("← this one", x + 24, y + 16, 0);
+    gui__pal(gui_cWHITE, 1);
+    gui__circ(x, y, 10.7, 1);
+  );
+  gui__dot(t, x, y, 9.5, 1);
+);
+
+// cassa: casella con il nome sul bordo esterno
+function gui__spk(x, y, name) local(w) (
+  gui__fv(9);
+  w = max(20, gui__tw(name) + 8);
+  gui__pal(gui_cBG, 1);
+  gui__rrect(x - w/2, y - 8, w, 16, 3);
+  gui__pal(gui_cINK, 1);
+  gui__box(x - w/2, y - 8, w, 16);
+  gui__tb(name, x, y + 3.5, 1);
+);
+
+function gui__room() local(lay n ch t x y d bd best k sx sy px1 py1) (
+  lay = gui__clamp(floor(g_layout + 0.5), 0, 4);
+  px1 = gui_px0 + gui_pw;
+  py1 = gui_py0 + gui_ph;
+  gui__fc(10);
+  gui__pal(gui_cINK, 1);
+  gui__spaced("THE ROOM", 24, 251, 2, 0);
+  // area dei bonk tratteggiata e croce centrale
+  gui__pal(gui_cGHOST, 1);
+  gui__line(gui_px0, gui_pcy, px1, gui_pcy);
+  gui__line(gui_pcx, gui_py0, gui_pcx, py1);
+  gui__pal(gui_cFAINT, 1);
+  gui__dotted(gui_pcx - gui_phx, gui_pcy - gui_phy, gui_pcx + gui_phx);
+  gui__dotted(gui_pcx - gui_phx, gui_pcy + gui_phy, gui_pcx + gui_phx);
+  k = gui_pcy - gui_phy;
+  while (k < gui_pcy + gui_phy) (
+    gui__rect(gui_pcx - gui_phx, k, 0.6, 1.5);
+    gui__rect(gui_pcx + gui_phx, k, 0.6, 1.5);
+    k += 4;
+  );
+  // bordo con tacche
+  gui__pal(gui_cINK, 1);
+  gui__tline(gui_px0, gui_py0, px1, gui_py0, 0.8);
+  gui__tline(gui_px0, py1, px1, py1, 0.8);
+  gui__tline(gui_px0, gui_py0, gui_px0, py1, 0.8);
+  gui__tline(px1, gui_py0, px1, py1, 0.8);
+  k = 1;
+  loop(11,
+    x = gui_px0 + k*gui_pw/12;
+    d = k % 3 == 0 ? 6 : 3.5;
+    gui__line(x, gui_py0, x, gui_py0 + d);
+    gui__line(x, py1, x, py1 - d);
+    k += 1;
+  );
+  k = 1;
+  loop(9,
+    y = gui_py0 + k*gui_ph/10;
+    d = k % 5 == 0 ? 6 : 3.5;
+    gui__line(gui_px0, y, gui_px0 + d, y);
+    gui__line(px1, y, px1 - d, y);
+    k += 1;
+  );
+  gui__fm(10);
+  gui__tb("front", gui_pcx, gui_py0 + 22, 1);
+  gui__tb("rear", gui_pcx, py1 + 13, 1);
+  // casse sul bordo; le posteriori di quad/5.x stanno ai lati (come nel prototipo)
+  n = pan_num_ch(lay);
+  ch = 0;
+  loop(n,
+    pan_spk_used(lay, ch) ? (
+      sx = pan_spk_x(lay, ch);
+      sy = pan_spk_y(lay, ch);
+      x = gui_pcx + sx*gui_pw/2;
+      y = gui_pcy - sy*gui_ph/2;
+      lay >= 1 && lay <= 3 && sy < -0.5 ? ( y = gui_py0 + gui_ph*0.72; );
+      gui__spk(x, y, gui__spkname(lay, ch));
+    );
+    ch += 1;
+  );
+  gui__hint(gui_px0 - 12, gui_py0 - 12, gui_pw + 24, gui_ph + 24,
+    "Panner: trascina un bonk per posizionarlo tra le casse. Shift: fine. Doppio clic: on/off.");
+  // clic: prende il bonk più vicino
+  gui_click && gui_drag == 0 && gui__in(gui_px0 - 12, gui_py0 - 12, gui_pw + 24, gui_ph + 24) ? (
+    best = -1;
+    bd = 13;
+    t = 0;
+    loop(8,
+      x = gui__tapx(t) - gui_mx;
+      y = gui__tapy(t) - gui_my;
+      d = sqrt(x*x + y*y) - (t == gui_sel ? 3 : 0);
+      d < bd ? ( bd = d; best = t; );
+      t += 1;
+    );
+    best >= 0 ? (
+      gui_sel = best;
+      gui_dtap = best;
+      gui_drag = 1;
+      gui__dbl(best);
+    );
+  );
+  // trascinamento = pan
+  gui_drag == 1 ? (
+    t = gui_dtap;
+    gui_dx != 0 ? gui__set(3 + t*4, slider(3 + t*4) + gui_dx*gui_fine/gui_phx);
+    gui_dy != 0 && lay > 0 ? gui__set(4 + t*4, slider(4 + t*4) - gui_dy*gui_fine/gui_phy);
+  );
+  // bonk: il selezionato per ultimo (sopra agli altri)
+  t = 0;
+  loop(8,
+    t != gui_sel ? gui__roomtap(t);
+    t += 1;
+  );
+  gui__roomtap(gui_sel);
+);
+
+// ---------- pannello "Bonk" (bonk selezionato) ----------
+
+function gui__tappanel() local(t i on lay n mask bit bx by x hov w) (
+  bx = gui_bx;
+  by = gui_by;
+  t = gui_sel;
+  gui__setf(1, 19, 1);
+  gui__pal(gui_cINK, 1);
+  gui__tb("Bonk", bx, by + 26, 0);
+  x = bx + gui_tw/gui_s + 9;
+  gui__pal(gui_cMAG, 1);
+  gui__bline(x, by + 19, 3, 9, 240, 1.2);
+  gui__bline(x, by + 19, 3, 9, 270, 1.2);
+  gui__bline(x, by + 19, 3, 9, 300, 1.2);
+  // selettore 1..8 a cerchi colorati
+  gui__hint(436, by + 6, 210, 30, "Scegli il bonk da modificare (oppure clic sul suo pallino).");
+  i = 0;
+  loop(8,
+    x = 448 + i*26;
+    hov = abs(gui_mx - x) <= 12 && abs(gui_my - (by + 21)) <= 12;
+    hov && gui_click && gui_drag == 0 ? ( gui_sel = i; t = i; gui_drag = 4; );
+    on = slider(33 + i) > 0.5;
+    sprintf(#gui_n, "%d", i + 1);
+    gui__fvb(10.5);
+    i == t ? (
+      gui__tcol(i, 1);
+      gui__ring(x, by + 21, 13, 1);
+      gui__circ(x, by + 21, 9, 1);
+      gui__tontext(i);
+      gui__tb(#gui_n, x, by + 24.6, 1);
+    ) : (
+      gui__pal(gui_cBG, 1);
+      gui__circ(x, by + 21, 9, 1);
+      gui__tcol(i, on ? 1 : 0.45);
+      gui__ring(x, by + 21, 9, hov ? 2.2 : 1.4);
+      gui__tb(#gui_n, x, by + 24.6, 1);
+    );
+    i += 1;
+  );
+  // ON / OFF
+  on = slider(33 + t) > 0.5;
+  hov = gui__in(682, by + 11, 40, 20);
+  gui__hint(682, by + 11, 40, 20, "Accende o spegne il bonk selezionato (anche doppio clic sul pallino).");
+  hov && gui_click && gui_drag == 0 ? ( gui__toggle(33 + t); gui_drag = 4; on = slider(33 + t) > 0.5; );
+  gui__fc(11);
+  on ? (
+    gui__pal(hov ? gui_cMAGH : gui_cMAG, 1);
+    gui__pill(682, by + 11, 40, 20);
+    gui__pal(gui_cWHITE, 1);
+    gui__tb("ON", 702, by + 25.5, 1);
+  ) : (
+    gui__pal(hov ? gui_cMAG : gui_cFAINT, 1);
+    gui__pillo(682, by + 11, 40, 20);
+    gui__pal(hov ? gui_cMAG : gui_cINK, 1);
+    gui__tb("OFF", 702, by + 25.5, 1);
+  );
+  // HP, LP, Fdbk: valori trascinabili su/giù
+  gui__vdrag(49 + t, 744, by + 17, "HP");
+  gui__vdrag(57 + t, 790, by + 17, "LP");
+  gui__vdrag(41 + t, 836, by + 17, "Fdbk");
+  // Time e Level
+  gui_hslider(1 + t*4, bx, by + 56, 240, 50, "Time", t);
+  gui_hslider(2 + t*4, bx + 274, by + 56, 240, 50, "Level", t);
+  g_sync > 0.5 ? (
+    gui__fvb(9);
+    gui__tcol(t, 1);
+    sprintf(#gui_n, "sync %s", sync_label(slider(1 + t*4), tempo));
+    gui__tb(#gui_n, bx + 240, by + 44, 2);
+  );
+  // Out to: canali del bonk; acceso = può suonare lì; clic = escludi/includi
+  gui__fc(12);
+  gui__pal(gui_cINK, 1);
+  gui__tb("Out to", bx, by + 88, 0);
+  lay = gui__clamp(floor(g_layout + 0.5), 0, 4);
+  n = pan_num_ch(lay);
+  mask = slider(86 + t) | 0;
+  gui__hint(bx + 62, by + 73, n*42, 22, "Canali del bonk: acceso = suona su quella cassa. Clic: escludi o includi.");
+  i = 0;
+  loop(n,
+    bit = 2^i;
+    x = bx + 62 + i*42;
+    hov = gui__in(x, by + 75, 34, 18);
+    hov && gui_click && gui_drag == 0 ? (
+      gui__set(86 + t, (floor(mask / bit) % 2) ? mask - bit : mask + bit);
+      gui_notify(86 + t, 1);
+      gui_drag = 4;
+      mask = slider(86 + t) | 0;
+    );
+    on = !(floor(mask / bit) % 2);
+    gui__fv(10);
+    on ? (
+      gui__tcol(t, 1);
+      gui__pill(x, by + 75, 34, 18);
+      hov ? ( gui__pal(gui_cINK, 1); gui__pillo(x, by + 75, 34, 18); );
+      gui__tontext(t);
+    ) : (
+      gui__pal(hov ? gui_cINK : gui_cFAINT, 1);
+      gui__pillo(x, by + 75, 34, 18);
+      gui__pal(gui_cINK, 1);
+    );
+    gui__tb(gui__spkname(lay, i), x + 17, by + 88, 1);
+    i += 1;
+  );
+);
+
+// ---------- GLOBAL: slider sottili su due colonne ----------
+
+function gui__globals() local(x0 x1 y) (
+  x0 = gui_gx; x1 = gui_gx + 274; y = gui_gy + 28;
+  gui__pal(gui_cFAINT, 1);
+  gui__line(gui_gx, gui_gy - 8, 876, gui_gy - 8);
+  gui__fc(10);
+  gui__pal(gui_cINK, 1);
+  gui__spaced(gui_page == 0 ? "GLOBAL" : "GLOBAL · EFFECTS", gui_gx, gui_gy + 7, 2, 0);
+  gui_page == 0 ? (
+    gui_hslider(66, x0, y, 240, 80, "Dry", -1);
+    gui_hslider(67, x0, y + 24, 240, 80, "Wet", -1);
+    gui_hslider(94, x0, y + 48, 240, 80, "Feedback", -1);
+    gui_hslider(71, x0, y + 72, 240, 80, "Crossfeed", -1);
+    gui_hslider(72, x0, y + 96, 240, 80, "Damping", -1);
+    gui_hslider(77, x1, y, 240, 80, "Ducking", -1);
+    gui_hslider(79, x1, y + 24, 240, 80, "Spread", -1);
+    gui_hslider(80, x1, y + 48, 240, 80, "LFE", -1);
+    gui_hslider(81, x1, y + 72, 240, 80, "Out Trim", -1);
+    gui_hslider(82, x1, y + 96, 240, 80, "Glide", -1);
+  ) : (
+    gui_hslider(73, x0, y, 240, 80, "Drive", -1);
+    gui_hslider(74, x0, y + 24, 240, 80, "Diffusion", -1);
+    gui_hslider(75, x1, y, 240, 80, "Mod Rate", -1);
+    gui_hslider(76, x1, y + 24, 240, 80, "Mod Depth", -1);
+  );
+);
+
+// ---------- piede: riga di aiuto e avviso sui canali ----------
+
+function gui__footer() local(need sz) (
+  gui__pal(gui_cFAINT, 1);
+  gui__line(gui_gx, 506, 876, 506);
+  // aiuto contestuale: il font si stringe se il testo è lungo
+  sz = 12;
+  gui__fm(sz);
+  while (sz > 9 && gui__tw(#gui_help) > 514) ( sz -= 0.5; gui__fm(sz); );
+  gui__pal(gui_cINK, 1);
+  gui__tb(#gui_help, gui_gx, 527, 0);
+  // canali della traccia che il layout non usa
+  need = pan_num_ch(gui__clamp(floor(g_layout + 0.5), 0, 4));
+  num_ch != need ? (
+    gui__fv(9);
+    gui__pal(gui_cWARN, 1);
+    sprintf(#gui_v, "Traccia a %d canali: uso i primi %d", num_ch, need);
+    gui__tb(#gui_v, 876, 550, 2);
+  );
+);
+
+// ---------- entrata unica di @gfx ----------
+
+function gui_draw() local(down t) (
+  // scala uniforme, centrata nella finestra
+  gui_s = max(0.2, min(gfx_w/900, gfx_h/560));
+  gui_ox = floor((gfx_w - 900*gui_s)*0.5);
+  gui_oy = 0;  // in alto: lo spazio libero resta sotto
+  gui_cfont = -1;
+  gui_tapmtr_base = M_TAPMTR;
+  // mouse in unità di progetto
+  gui_mx = (mouse_x - gui_ox)/gui_s;
+  gui_my = (mouse_y - gui_oy)/gui_s;
+  down = (mouse_cap & 1) ? 1 : 0;
+  gui_click = down && !gui_pdown;
+  gui_click ? (
+    gui_touch = 0;
+    gui_lmx = gui_mx;
+    gui_lmy = gui_my;
+  );
+  gui_dx = down ? gui_mx - gui_lmx : 0;
+  gui_dy = down ? gui_my - gui_lmy : 0;
+  gui_wheel = mouse_wheel;
+  mouse_wheel = 0;
+  gui_fine = (mouse_cap & 8) ? 0.2 : 1;
+  gui_sel = gui__clamp(floor(gui_sel), 0, 7);
+  strcpy(#gui_help, "Passa il mouse su un controllo per vedere cosa fa.");
+
+  gui__pal(gui_cBG, 1);
+  gfx_rect(0, 0, gfx_w, gfx_h);
+  gui__header();
+  gui__timeline();
+  gui__room();
+  gui__tappanel();
+  gui__globals();
+  gui__footer();
+
+  // rilascio: chiude il touch dell'automazione
+  !down && gui_pdown ? (
+    gui_touch ? (
+      gui_drag == 1 ? (
+        gui_notify(3 + gui_dtap*4, 1);
+        gui_notify(4 + gui_dtap*4, 1);
+      ) : gui_drag == 2 ? (
+        gui_notify(1 + gui_dtap*4, 1);
+        gui_notify(2 + gui_dtap*4, 1);
+      ) : gui_drag == 3 ? (
+        gui_notify(gui_didx, 1);
+      ) : gui_drag == 5 ? (
+        gui_notify(gui_fsel, 1);
+      ) : gui_drag == 6 ? (
+        t = 0;
+        loop(8,
+          slider(33 + t) > 0.5 ? (
+            gui_notify(1 + t*4, 1);
+            gui_notify(2 + t*4, 1);
+          );
+          t += 1;
+        );
+      );
+    );
+    gui_touch = 0;
+  );
+  !down ? ( gui_drag = 0; );
+  gui_pdown = down;
+  gui_lmx = gui_mx;
+  gui_lmy = gui_my;
+);

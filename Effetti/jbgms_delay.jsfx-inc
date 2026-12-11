@@ -1,0 +1,117 @@
+// jbgms_delay.jsfx-inc — modulo A di JBG_MultiSlap
+// Linea di ritardo con lettura frazionaria (Hermite cubica a 4 punti) + smoother a un polo.
+//
+// Funzioni pubbliche:
+//   obj.dl_init(buf, len)  — base e lunghezza, azzera il buffer, scrittura a 0
+//   obj.dl_write(x)        — scrive un campione e avanza
+//   obj.dl_read(d)         — campione di d campioni fa (d frazionario, limitato 2..len-3)
+//   obj.dl_clear()         — azzera il buffer
+//   obj.sm_set(ms)         — costante di tempo dello smoother
+//   obj.sm_reset(v)        — valore immediato
+//   obj.sm_tick(target)    — un passo, restituisce il valore lisciato
+//   obj.gl_set(ms) / obj.gl_reset(v) / obj.gl_tick(target) — glide a 2 poli (stato: gl1 gl2 glv)
+//
+// Nota: dl_read va chiamata PRIMA di dl_write nello stesso campione.
+
+@init
+
+// ---------- linea di ritardo ----------
+
+// memorizza base e lunghezza, azzera tutto
+function dl_init(buf, len) instance(dlbuf dllen dlpos) (
+  dlbuf = buf;
+  dllen = len;
+  dlpos = 0;
+  memset(dlbuf, 0, dllen);
+);
+
+// scrive x nella posizione corrente e avanza (con ritorno a capo)
+function dl_write(x) instance(dlbuf dllen dlpos) (
+  dlbuf[dlpos] = x;
+  dlpos += 1;
+  dlpos >= dllen ? dlpos = 0;
+  x;
+);
+
+// legge il campione scritto d campioni fa (d = 1 sarebbe l'ultimo scritto)
+function dl_read(d) local(dd p i f im1 i1 i2 ym1 y0 y1 y2 c1 c2 c3) instance(dlbuf dllen dlpos) (
+  // limiti del ritardo
+  dd = max(2, min(d, dllen - 3));
+  // posizione di lettura, riportata dentro il buffer
+  p = dlpos - dd;
+  p < 0 ? p += dllen;
+  i = p | 0;
+  f = p - i;
+  // sicurezza contro arrotondamenti (p == len)
+  i >= dllen ? i -= dllen;
+  // indici dei 4 punti: im1 più vecchio, i2 più recente
+  im1 = i - 1;
+  im1 < 0 ? im1 += dllen;
+  i1 = i + 1;
+  i1 >= dllen ? i1 -= dllen;
+  i2 = i1 + 1;
+  i2 >= dllen ? i2 -= dllen;
+  ym1 = dlbuf[im1];
+  y0 = dlbuf[i];
+  y1 = dlbuf[i1];
+  y2 = dlbuf[i2];
+  // Hermite cubica (Catmull-Rom); con f = 0 restituisce y0 esatto
+  c1 = 0.5 * (y1 - ym1);
+  c2 = ym1 - 2.5 * y0 + 2 * y1 - 0.5 * y2;
+  c3 = 0.5 * (y2 - ym1) + 1.5 * (y0 - y1);
+  ((c3 * f + c2) * f + c1) * f + y0;
+);
+
+// azzera il buffer (la posizione di scrittura resta dov'è)
+function dl_clear() instance(dlbuf dllen) (
+  memset(dlbuf, 0, dllen);
+);
+
+// ---------- smoother a un polo ----------
+
+// costante di tempo in ms; ms <= 0 → nessun lisciamento
+function sm_set(ms) local(n) instance(smc) (
+  n = ms * 0.001 * srate;
+  smc = n > 0 ? 1 - exp(-1 / n) : 1;
+);
+
+// porta subito il valore a v
+function sm_reset(v) instance(smv) (
+  smv = v;
+);
+
+// un passo verso target; aggancia quando la differenza è minima
+function sm_tick(target) local(df) instance(smv smc) (
+  df = target - smv;
+  abs(df) < 0.000000001 ? smv = target : smv += smc * df;
+  smv;
+);
+
+// ---------- glide a 2 poli con limite di velocità (scritto da Tiel-Coder) ----------
+// pitch tra 0.5x e 1.5x; i salti grandi li gestisce il crossfade nel tap
+
+function gl_set(ms) local(n) instance(glc glmax) (
+    n = max(ms, 1) * 0.001 * srate * 0.5;   // ogni polo ha metà del tempo, in totale ~ms
+    glc = 1 - exp(-1 / n);
+    glmax = 0.5;                             // variazione massima per campione: pitch 0.5x-1.5x
+    glc;
+);
+
+function gl_reset(v) instance(gl1 gl2 glv) (
+    gl1 = gl2 = glv = v;
+    v;
+);
+
+function gl_tick(target) local(d) instance(glc glmax gl1 gl2 glv) (
+    gl1 += glc * (target - gl1);
+    gl2 += glc * (gl1 - gl2);
+    d = gl2 - glv;
+    d = min(max(d, -glmax), glmax);          // limita la velocità di variazione
+    glv += d;
+    (abs(target - glv) < 0.0001) ? (
+        glv = gl1 = gl2 = target;            // aggancio quando quasi arrivato
+        target;
+    ) : (
+        glv;
+    );
+);

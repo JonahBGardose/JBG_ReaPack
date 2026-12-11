@@ -1,0 +1,189 @@
+// JBG_MultiSlap - modulo C: panner surround + posizioni delle casse
+//
+// Coordinate: x -1 sinistra .. +1 destra; y -1 dietro .. +1 davanti.
+// Layout: 0 Stereo, 1 Quad, 2 5.0, 3 5.1, 4 7.1 (ordine canali REAPER/WAV).
+//
+// Funzioni pubbliche:
+//   pan_init(tab)                        - base di memoria (usa 104 celle), prepara le tabelle
+//   pan_num_ch(layout)                   - numero canali: 2, 4, 6, 6, 8
+//   pan_spk_x(layout, ch)                - x della cassa
+//   pan_spk_y(layout, ch)                - y della cassa
+//   pan_spk_used(layout, ch)             - 1 se il canale riceve il pan (0 per LFE e fuori layout)
+//   pan_layout_for_ch(nch)               - layout per i canali della traccia
+//   pan_calc(layout, x, y, spread, mask, dest) - 8 guadagni in dest[0..7]; mask = canali esclusi
+//
+// Memoria (da pan_tab): 4 tabelle da 24 celle = 8 x, 8 y, 8 "usato".
+//   +0 stereo, +24 quad, +48 5.0 e 5.1 (stessa tabella), +72 7.1.
+
+@init
+
+// limita v tra lo e hi
+function pan__lim(v, lo, hi)
+(
+  min(max(v, lo), hi);
+);
+
+// layout intero limitato a 0..4
+function pan__lay(layout)
+(
+  pan__lim(layout|0, 0, 4);
+);
+
+// indirizzo della tabella del layout (5.0 e 5.1 condividono)
+function pan__tb(layout) local(l t)
+(
+  l = pan__lay(layout);
+  t = l >= 3 ? l - 1 : l;
+  pan_tab + t * 24;
+);
+
+// scrive una cassa usata nella tabella tb
+function pan__set(tb, ch, x, y)
+(
+  tb[ch] = x;
+  tb[8 + ch] = y;
+  tb[16 + ch] = 1;
+);
+
+function pan_init(tab) local(tb)
+(
+  pan_tab = tab;
+  pan_act = tab + 96;
+  memset(pan_tab, 0, 96);
+
+  // stereo: L R (y ignorato)
+  tb = pan_tab;
+  pan__set(tb, 0, -1, 0);
+  pan__set(tb, 1,  1, 0);
+
+  // quad: L R Ls Rs
+  tb = pan_tab + 24;
+  pan__set(tb, 0, -1,  1);
+  pan__set(tb, 1,  1,  1);
+  pan__set(tb, 2, -1, -1);
+  pan__set(tb, 3,  1, -1);
+
+  // 5.0 / 5.1: L R C LFE Ls Rs (LFE resta a 0)
+  tb = pan_tab + 48;
+  pan__set(tb, 0, -1,  1);
+  pan__set(tb, 1,  1,  1);
+  pan__set(tb, 2,  0,  1);
+  pan__set(tb, 4, -1, -1);
+  pan__set(tb, 5,  1, -1);
+
+  // 7.1: L R C LFE BL BR SL SR (LFE resta a 0)
+  tb = pan_tab + 72;
+  pan__set(tb, 0, -1,  1);
+  pan__set(tb, 1,  1,  1);
+  pan__set(tb, 2,  0,  1);
+  pan__set(tb, 4, -1, -1);
+  pan__set(tb, 5,  1, -1);
+  pan__set(tb, 6, -1,  0);
+  pan__set(tb, 7,  1,  0);
+
+  pan_tab;
+);
+
+function pan_num_ch(layout) local(l)
+(
+  l = pan__lay(layout);
+  l == 0 ? 2 : (l == 1 ? 4 : (l == 4 ? 8 : 6));
+);
+
+// layout giusto per il numero di canali della traccia
+function pan_layout_for_ch(nch)
+(
+  nch < 4 ? 0 : (nch < 6 ? 1 : (nch < 8 ? 3 : 4));
+);
+
+function pan_spk_x(layout, ch) local(tb c)
+(
+  tb = pan__tb(layout);
+  c = ch|0;
+  (c < 0 || c > 7) ? 0 : tb[c];
+);
+
+function pan_spk_y(layout, ch) local(tb c)
+(
+  tb = pan__tb(layout);
+  c = ch|0;
+  (c < 0 || c > 7) ? 0 : tb[8 + c];
+);
+
+function pan_spk_used(layout, ch) local(tb c)
+(
+  tb = pan__tb(layout);
+  c = ch|0;
+  (c < 0 || c > 7) ? 0 : tb[16 + c];
+);
+
+// Guadagni di pan in dest[0..7]. mask = bit dei canali esclusi (bit ch = 1 -> escluso).
+// Stereo: legge seno/coseno. Altri layout: pan a coppie sull'angolo (VBAP 2D),
+// lo spread e la vicinanza al centro aprono il suono su tutte le casse attive.
+function pan_calc(layout, x, y, spread, mask, dest)
+  local(l px py s m a i n ok th ang d dA dB iA iB hit f r e v)
+(
+  l = pan__lay(layout);
+  px = pan__lim(x, -1, 1);
+  py = pan__lim(y, -1, 1);
+  s = pan__lim(spread, 0, 1);
+  m = mask | 0;
+  memset(dest, 0, 8);
+  // conta le casse attive; pan_act[i] = 1 se attiva
+  n = 0;
+  i = 0;
+  loop(8,
+    ok = (pan_spk_used(l, i) > 0.5) && !(floor(m / 2 ^ i) % 2);
+    pan_act[i] = ok;
+    n += ok;
+    i += 1;
+  );
+  n > 0 ? (
+    l == 0 ? (
+      (pan_act[0] && pan_act[1]) ? (
+        a = (px * (1 - s) + 1) * $pi * 0.25;
+        dest[0] = cos(a);
+        dest[1] = sin(a);
+      ) : (
+        dest[pan_act[0] ? 0 : 1] = 1;
+      );
+    ) : (
+      th = atan2(px, py);
+      dA = dB = 100; iA = iB = -1; hit = -1;
+      i = 0;
+      loop(8,
+        pan_act[i] ? (
+          ang = atan2(pan_spk_x(l, i), pan_spk_y(l, i));
+          d = th - ang;
+          d = d - 2 * $pi * floor(d / (2 * $pi));
+          (d < 0.0001 || d > 2 * $pi - 0.0001) ? hit = i;
+          d < dA ? (dA = d; iA = i;);
+          d = 2 * $pi - d;
+          d < dB ? (dB = d; iB = i;);
+        );
+        i += 1;
+      );
+      // v in dest come appoggio
+      hit >= 0 ? (
+        dest[hit] = 1;
+      ) : iA == iB ? (
+        dest[iA] = 1;
+      ) : (
+        f = dA / (dA + dB);
+        dest[iA] = cos(f * $pi * 0.5);
+        dest[iB] = sin(f * $pi * 0.5);
+      );
+      r = max(abs(px), abs(py));
+      e = r * (1 - s);
+      i = 0;
+      loop(8,
+        pan_act[i] ? (
+          v = dest[i];
+          dest[i] = sqrt(e * v * v + (1 - e) / n);
+        );
+        i += 1;
+      );
+    );
+  );
+  0;
+);
