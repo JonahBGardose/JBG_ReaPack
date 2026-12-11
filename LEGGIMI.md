@@ -19,7 +19,7 @@ Poi Extensions > ReaPack > Browse packages, cerca "JBG" e installa. Per i plugin
 
 ## Pubblicare una versione nuova
 
-1. Alza la versione nel progetto (Collab: `VERSIONE.txt`; plugin: versione nel CMakeLists, ricompila e installa il .vst3).
+1. Alza la versione nel progetto (Collab: `VERSIONE.txt`; plugin: versione nel CMakeLists, poi ricompila).
 2. Da questa cartella:
 
         ./aggiorna.sh "cosa e' cambiato"

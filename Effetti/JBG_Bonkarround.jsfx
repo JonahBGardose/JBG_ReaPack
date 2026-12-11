@@ -14,7 +14,7 @@ options:maxmem=16777216 no_meter
 // Crossfeed: l'uscita del tap attivo precedente entra nella linea del tap (eco a cascata).
 // Ducking con release automatico (vedi jbgms_mod.jsfx-inc).
 // Slider 68, 70, 78 non usati (restano per compatibilita' dei progetti salvati).
-// Vedi SPEC.md nella cartella del progetto (AI_Workspace/JBG_MultiSlap).
+// Vedi SPEC.md nella cartella del progetto (AI_Workspace/JBG_Bonkarround).
 // La traccia deve avere abbastanza canali per il layout scelto (2, 4, 6 o 8).
 
 import jbgms_delay.jsfx-inc

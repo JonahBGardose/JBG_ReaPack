@@ -8,8 +8,8 @@ Indirizzo per REAPER: `https://github.com/JonahBGardose/JBG_ReaPack/raw/main/ind
 |---|---|---|---|
 | JBG Collab (script Lua + sidecar Python) | `Collab/` | `AI_Workspace/JBG_Collab` (`reaper/`, `sidecar/`) | `VERSIONE.txt` del progetto |
 | JBG Bonkarround (JSFX) | `Effetti/` | `AI_Workspace/JBG_Bonkarround/src` | `BVER` in `aggiorna.sh` |
-| JBG Bonkvolver (VST3, arm64) | `Plugin/` | `.vst3` installato in `~/Library/Audio/Plug-Ins/VST3` | `Info.plist` del `.vst3` |
-| JBG BonkAlign (VST3, arm64) | `Plugin/` | `.vst3` installato in `~/Library/Audio/Plug-Ins/VST3` | `Info.plist` del `.vst3` |
+| JBG Bonkvolver (VST3, arm64) | `Plugin/` | `JBG_Bonkvolver/build-plugin/.../Release/VST3` | `Info.plist` del `.vst3` |
+| JBG BonkAlign (VST3, arm64) | `Plugin/` | `JBG_BonkAlign/build-plugin/.../Release/VST3` | `Info.plist` del `.vst3` |
 
 Le cartelle `Collab/`, `Effetti/`, `Plugin/` sono **copie generate** da `aggiorna.sh`: non modificarle a mano
 (le modifiche si fanno nei progetti). `index.xml` lo scrive solo `reapack-index`.
@@ -20,7 +20,7 @@ Le cartelle `Collab/`, `Effetti/`, `Plugin/` sono **copie generate** da `aggiorn
   password o percorsi di progetti veri.
 
 ## Pubblicare una versione nuova
-1. Alzare la versione nel progetto (vedi tabella) e, per i plugin, ricompilare e installare il `.vst3`.
+1. Alzare la versione nel progetto (vedi tabella) e, per i plugin, ricompilare (`build-plugin`).
 2. Da questa cartella:
    ```bash
    export PATH=/opt/homebrew/opt/ruby/bin:/opt/homebrew/lib/ruby/gems/4.0.0/bin:$PATH
@@ -40,6 +40,8 @@ Le cartelle `Collab/`, `Effetti/`, `Plugin/` sono **copie generate** da `aggiorn
   Un file nuovo che non è un pacchetto va aggiunto lì con `--ignore`, altrimenti `--check` fallisce con "missing tag 'version'".
 
 ## Da sapere
+- Dal 2026-12-11 sul Mac di Jonah i quattro tool si installano **solo da ReaPack**: le copie a mano
+  (`Effects/JBG/JBG_MultiSlap.jsfx`, `Scripts/JBG/JBG_Collab`, i `.vst3` in `~/Library/Audio/Plug-Ins/VST3`) sono state tolte.
 - I VST3 vanno in `UserPlugins/FX/` della cartella di REAPER (ReaPack non può scrivere in `~/Library/Audio/Plug-Ins`).
   Verificare alla prima installazione che REAPER li veda; se no, aggiungere la cartella in Preferences > Plug-ins > VST.
 - Bonkvolver e BonkAlign usano JUCE: licenza (AGPLv3 o Starter) ancora da scegliere. BonkAlign 0.1.0 è incompleto.

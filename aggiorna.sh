@@ -7,7 +7,7 @@
 #
 # Versioni:
 #   Collab  → dal file VERSIONE.txt del progetto JBG_Collab
-#   Plugin  → da Info.plist del .vst3 installato (CFBundleShortVersionString)
+#   Plugin  → da Info.plist del .vst3 compilato in build-plugin (CFBundleShortVersionString)
 # ReaPack aggiorna solo se la versione cresce: alzala nel progetto prima di lanciare questo.
 
 set -euo pipefail
@@ -15,7 +15,6 @@ cd "$(dirname "$0")"
 
 NOTE="${1:-Aggiornamento}"
 WS="$HOME/Desktop/AI_Workspace"
-VST="$HOME/Library/Audio/Plug-Ins/VST3"
 
 # ---------------------------------------------------------------- Collab (script Lua + sidecar Python)
 SRC="$WS/JBG_Collab"
@@ -77,7 +76,8 @@ echo "Bonkarround $BVER copiato"
 # ---------------------------------------------------------------- Plugin VST3 (finiscono in UserPlugins/FX)
 plugin() {   # $1 = nome del plugin (come il .vst3), $2 = descrizione breve
   local NAME="$1" ABOUT="$2"
-  local BUNDLE="$VST/$NAME.vst3"
+  local P="${NAME#JBG }"   # "JBG Bonkvolver" -> "Bonkvolver"
+  local BUNDLE="$WS/JBG_$P/build-plugin/plugin/JBG_${P}_artefacts/Release/VST3/$NAME.vst3"
   local CAT="Plugin"
   local V
   V="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$BUNDLE/Contents/Info.plist")"
