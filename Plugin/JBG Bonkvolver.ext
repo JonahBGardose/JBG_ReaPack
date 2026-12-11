@@ -1,7 +1,7 @@
 @description JBG Bonkvolver (VST3, Mac Apple Silicon)
 @author JBG
 @version 0.1.0
-@changelog Prima versione su ReaPack
+@changelog Istruzioni per installare con ReaPack nel LEGGIMI
 @about
   Riverbero a convoluzione multicanale (da mono a 7.1).
   Viene installato in UserPlugins/FX: dopo l'installazione riavvia REAPER.

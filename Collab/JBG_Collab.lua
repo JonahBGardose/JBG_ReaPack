@@ -1,7 +1,7 @@
 -- @description JBG Collab
 -- @author JBG
--- @version 2026.11.20.3
--- @changelog Prima versione su ReaPack
+-- @version 2026.12.11
+-- @changelog Istruzioni per installare con ReaPack nel LEGGIMI
 -- @about
 --   Lavorare in due sullo stesso progetto REAPER sulla stessa rete locale.
 --   Serve Python 3 (sul Mac di solito c'e' gia').

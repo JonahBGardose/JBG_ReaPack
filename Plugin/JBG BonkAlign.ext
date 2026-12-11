@@ -1,7 +1,7 @@
 @description JBG BonkAlign (VST3, Mac Apple Silicon)
 @author JBG
 @version 0.1.0
-@changelog Prima versione su ReaPack
+@changelog Istruzioni per installare con ReaPack nel LEGGIMI
 @about
   Tiene in fase piu' microfoni sulla stessa sorgente, anche quando si muovono.
   Viene installato in UserPlugins/FX: dopo l'installazione riavvia REAPER.
